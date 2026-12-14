@@ -1,0 +1,7 @@
+/* Colour axis — loaded after every layout theme so the chosen colour wins.
+   "blue" is the per-theme default, so it has no override here. */
+.resume-preview.color-slate { --accent: #334155; --accent-soft: #f1f5f9; }
+.resume-preview.color-mono { --accent: #111; --accent-soft: #f3f3f3; }
+.resume-preview.color-green { --accent: #1f6a4a; --accent-soft: #eef7f2; }
+.resume-preview.color-burgundy { --accent: #7a2e3a; --accent-soft: #f8f1f2; }
+.resume-preview.color-blue { /* default accent comes from the layout theme */ }

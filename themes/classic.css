@@ -1,0 +1,13 @@
+/* Classic — the default single-column, serif layout.
+   Values mirror the fallbacks on `.resume-preview` so the theme stays explicit. */
+.resume-preview.theme-classic {
+  --accent: #244b7a;
+  --accent-soft: #eaf1f8;
+  --heading-font: Georgia, "Times New Roman", serif;
+  --body-font: Georgia, "Times New Roman", serif;
+  --name-size: 2rem;
+  --section-title-size: .86rem;
+  --body-size: .95rem;
+  --line: 1.5;
+  --section-gap: 1.2rem;
+}

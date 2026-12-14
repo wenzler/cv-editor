@@ -1,0 +1,5 @@
+/* Photo-shape axis — loaded after layout themes so the choice wins. */
+.resume-preview.photo-square .pv-photo,
+.resume-preview.photo-square .pv-photo-placeholder { border-radius: 6px; }
+.resume-preview.photo-round .pv-photo,
+.resume-preview.photo-round .pv-photo-placeholder { border-radius: 999px; }

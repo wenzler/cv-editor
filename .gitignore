@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+*.log
+.cv-render-*.html
+CV_*.pdf
+duck.ai_*.txt

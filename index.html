@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CV Editor — JSON Resume</title>
+  <link rel="stylesheet" href="./styles.css">
+  <!-- Layout themes: one file per theme (loaded before the colour/shape axes). -->
+  <link rel="stylesheet" href="./themes/classic.css">
+  <link rel="stylesheet" href="./themes/modern.css">
+  <link rel="stylesheet" href="./themes/compact.css">
+  <link rel="stylesheet" href="./themes/consultant.css">
+  <link rel="stylesheet" href="./themes/harvard.css">
+  <link rel="stylesheet" href="./themes/kendall.css">
+  <link rel="stylesheet" href="./themes/sidebar.css">
+  <link rel="stylesheet" href="./themes/sidebar-photo-strip.css">
+  <link rel="stylesheet" href="./themes/executive-slate.css">
+  <link rel="stylesheet" href="./themes/sidebar-photo-full.css">
+  <link rel="stylesheet" href="./themes/art-school-modern.css">
+  <!-- Axes that must win over any layout theme. -->
+  <link rel="stylesheet" href="./themes/colors.css">
+  <link rel="stylesheet" href="./themes/photo-shapes.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">CV</div>
+        <div>
+          <h1>CV Editor</h1>
+          <p class="sub">Local-first JSON Resume editor · autosaves to this browser</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="saveStatus" class="save-status" aria-live="polite">Saved locally</span>
+        <button id="btnPrint" class="btn btn-primary" type="button" title="Use your browser's print dialog to save as PDF">Print / Save PDF</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="panel editor-panel" aria-label="Editor">
+        <div class="panel-block">
+          <div class="block-header">
+            <h2>CV / Version</h2>
+            <div class="inline-actions">
+              <button id="btnNewVariant" class="btn btn-small btn-primary" type="button">New</button>
+              <button id="btnDuplicateVariant" class="btn btn-small btn-primary" type="button">Duplicate</button>
+              <button id="btnDeleteVariant" class="btn btn-small btn-alert" type="button">Delete</button>
+            </div>
+          </div>
+          <label class="field">
+            <span>Active CV version</span>
+            <select id="variantSelect"></select>
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>CV name / target role</span>
+              <input id="variantTarget" type="text" placeholder="e.g. Product Designer — Acme">
+            </label>
+            <label class="field">
+              <span>Language (BCP 47)</span>
+              <input id="variantLanguage" type="text" placeholder="e.g. en, fr, pt-BR">
+            </label>
+          </div>
+          <div class="grid-3">
+            <label class="field">
+              <span>Version (semver)</span>
+              <div class="inline-actions">
+                <input id="metaVersion" type="text" placeholder="e.g. 1.0.0">
+                <button id="btnBumpVersion" class="btn btn-small btn-primary" type="button" title="Increment patch version">Bump</button>
+              </div>
+            </label>
+            <label class="field">
+              <span>Last modified (auto)</span>
+              <input id="metaLastModified" type="text" readonly>
+            </label>
+            <label class="field">
+              <span>Status</span>
+              <input id="metaStatus" type="text" placeholder="draft / sent / etc.">
+            </label>
+          </div>
+          <label class="field">
+            <span>Canonical URL (public URL of this resume document)</span>
+            <input id="metaCanonical" type="text" placeholder="https://example.com/resume.json">
+          </label>
+          <p class="hint"><code>meta.canonical</code> is the URL where the latest version of <em>this resume JSON</em> is published (not the schema URL). <code>$schema</code> points to the schema. Last modified is updated automatically on edits.</p>
+        </div>
+
+        <div class="panel-block">
+          <div class="block-header">
+            <h2>Appearance</h2>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Layout / theme</span>
+              <select id="variantTheme">
+                <optgroup label="Single column">
+                  <option value="classic">Classic — single column</option>
+                  <option value="modern">Modern — single column</option>
+                  <option value="compact">Compact — single column</option>
+                  <option value="consultant">Consultant Polished — single column</option>
+                  <option value="harvard">Harvard Classic — centered/rules</option>
+                  <option value="art-school-modern">Art School Modern — editorial, numbered sections</option>
+                </optgroup>
+                <optgroup label="Left sidebar">
+                  <option value="sidebar">Sidebar — left rail (round photo)</option>
+                  <option value="sidebar-photo-strip">Sidebar Photo Strip — left rail (square photo)</option>
+                  <option value="sidebar-photo-full">Sidebar Photo Full — no rail background, full-width photo</option>
+                  <option value="executive-slate">Executive Slate — left rail (dark, serif)</option>
+                </optgroup>
+                <optgroup label="Right rail">
+                  <option value="kendall">Kendall-like — right rail</option>
+                </optgroup>
+              </select>
+            </label>
+            <label class="field">
+              <span>Color scheme</span>
+              <select id="variantColor">
+                <option value="blue">Blue</option>
+                <option value="slate">Slate / Black &amp; white</option>
+                <option value="mono">Mono (high contrast)</option>
+                <option value="green">Green</option>
+                <option value="burgundy">Burgundy</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Paper size (print/PDF)</span>
+              <select id="paperSize">
+                <option value="a4">A4</option>
+                <option value="letter">US Letter</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Photo shape (sidebar themes)</span>
+              <select id="photoShape">
+                <option value="round">Round</option>
+                <option value="square">Square</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid-3">
+            <label class="field">
+              <span>Print margin (mm)</span>
+              <input id="printMarginTB" type="number" min="0" step="1" value="14" title="Sets the real @page margin used by print/PDF, and the guide height.">
+            </label>
+            <label class="field">
+              <span>Page-break nudge (lines)</span>
+              <input id="pageBreakLines" type="number" step="1" value="0" title="Correction step for printer/PDF differences. Positive increases the print bottom margin, so breaks happen earlier; negative leaves more room. The on-screen guides follow the same maths.">
+            </label>
+            <label class="field inline-toggle" style="margin-top:1.7rem;">
+              <input id="showPageBreaks" type="checkbox" checked>
+              <span>Show page break guides</span>
+            </label>
+          </div>
+          <p class="hint">Print margin sets the real <code>@page</code> margin; the line nudge shifts the print bottom margin (and the guides) so content breaks where your printer/PDF actually breaks. Section titles repeat automatically across automatic page breaks when printing.</p>
+          <p class="hint">Theme/paper affect preview &amp; print only; resume data stays standard JSON Resume. Sidebar layouts use <code>basics.image</code> for the photo.</p>
+        </div>
+
+        <div class="panel-block">
+          <div class="block-header">
+            <h2>Data</h2>
+          </div>
+          <div class="button-row">
+            <button id="btnExportResume" class="btn btn-small btn-primary" type="button">Export this resume JSON</button>
+            <button id="btnExportDb" class="btn btn-small btn-primary" type="button">Export all variants (DB)</button>
+            <label class="btn btn-small btn-primary file-label" for="importFile">Import JSON / DB
+              <input id="importFile" type="file" accept=".json,application/json">
+            </label>
+            <button id="btnResetDemo" class="btn btn-small btn-alert" type="button">Reset demo data</button>
+          </div>
+          <p class="hint">Export this resume = standard JSON Resume file (name/role/language/version). Export all variants = full local backup. Reset demo data clears local browser data and reloads the sample.</p>
+        </div>
+
+        <div class="panel-block">
+          <div class="block-header">
+            <h2>Sections</h2>
+          </div>
+
+          <label class="field">
+            <span>Add section</span>
+            <select id="addSectionSelect"></select>
+          </label>
+
+          <div id="customSectionFields" class="custom-section-fields" hidden>
+            <label class="field">
+              <span>Custom section name</span>
+              <input id="customSectionName" type="text" placeholder="e.g. Speaking, Patents, Volunteering highlights">
+            </label>
+            <label class="field">
+              <span>Content type</span>
+              <select id="customSectionType">
+                <option value="text">Freetext (summary-like)</option>
+                <option value="timeEntries">Time entries (work-like)</option>
+                <option value="education">Education entries</option>
+                <option value="projects">Project entries</option>
+                <option value="skills">Skills</option>
+                <option value="certificates">Certificates</option>
+                <option value="languages">Languages</option>
+                <option value="references">References</option>
+                <option value="awards">Awards</option>
+                <option value="publications">Publications</option>
+                <option value="interests">Interests</option>
+                <option value="volunteer">Volunteer entries</option>
+              </select>
+            </label>
+            <p class="hint">Custom sections are stored in <code>resume.custom.cvEditor</code> for portability (standard JSON Resume readers may ignore them).</p>
+          </div>
+
+          <div class="button-row">
+            <button id="btnAddSection" class="btn btn-small btn-primary" type="button">Add section</button>
+          </div>
+
+          <p class="hint">Drag section headers to reorder. Use the dropdown to add a built-in section, a custom-named section, or a manual page break.</p>
+          <div id="sectionsEditor" class="sections-editor" aria-label="Resume sections"></div>
+        </div>
+      </aside>
+
+      <main class="panel preview-panel" aria-label="Preview">
+        <div class="preview-toolbar">
+          <div>
+            <h2>Preview</h2>
+            <p class="hint">Live preview of the active variant. Click a section to jump to its editor.</p>
+          </div>
+          <div class="preview-meta" id="previewMeta"></div>
+        </div>
+        <div class="preview-page-wrap" id="previewPageWrap">
+          <div id="resumePreview" class="resume-preview theme-classic" data-theme="classic">
+            <!-- rendered by JS -->
+          </div>
+          <div id="pageGuides" class="page-guides" aria-hidden="true"></div>
+        </div>
+        <p class="hint print-hint">Page guides are approximate (browser print engine decides final breaks). Use Print/Save PDF for the real result.</p>
+      </main>
+    </div>
+
+    <footer class="footer">
+      <span>Data stays in your browser's local storage. Nothing is uploaded.</span>
+      <span class="muted">JSON Resume compatible · print CSS for PDF export</span>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

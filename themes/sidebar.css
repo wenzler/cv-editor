@@ -1,0 +1,31 @@
+/* Sidebar — left rail with a round portrait and a soft tinted panel. */
+.resume-preview.theme-sidebar {
+  --sidebar-bg: #f3f6f9;
+  --sidebar-edge: #dbe3ea;
+  --sidebar-rule: #ccd8e3;
+  --sidebar-text: #253041;
+  --sidebar-heading: #183a57;
+  --sidebar-muted: #5a6a7a;
+  --sidebar-title: #1f4b6e;
+  --sidebar-link: #1f4b6e;
+  --accent: #1f4b6e;
+  --accent-soft: #eaf2f8;
+  --heading-font: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  --body-font: "Segoe UI", Arial, sans-serif;
+  --name-size: 1.8rem;
+  --section-title-size: .78rem;
+  --body-size: .9rem;
+  --line: 1.45;
+  padding: 0;
+  overflow: hidden;
+}
+.resume-preview.theme-sidebar .pv-sidebar { background: var(--sidebar-bg); border-right: 1px solid var(--sidebar-rule); color: var(--sidebar-text); }
+.resume-preview.theme-sidebar .pv-section-title { color: var(--accent); }
+.resume-preview.theme-sidebar .pv-side-section .pv-skill { margin-bottom: .6rem; }
+.resume-preview.theme-sidebar .pv-side-section .pv-skill-name { font-size: .84rem; }
+.resume-preview.theme-sidebar .pv-side-section .pv-tag { font-size: .68rem; background: #fff; }
+.resume-preview.theme-sidebar .pv-side-section .pv-item { margin-bottom: .7rem; }
+.resume-preview.theme-sidebar .pv-side-section .pv-item-title { font-size: .86rem; }
+.resume-preview.theme-sidebar .pv-side-section .pv-item-date,
+.resume-preview.theme-sidebar .pv-side-section .pv-item-subtitle,
+.resume-preview.theme-sidebar .pv-side-section .pv-item-summary { font-size: .8rem; }

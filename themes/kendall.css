@@ -1,0 +1,35 @@
+/* Kendall-like — right rail for contact / skills / languages. */
+.resume-preview.theme-kendall {
+  --heading-font: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  --body-font: "Segoe UI", Arial, sans-serif;
+  --name-size: 2rem;
+  padding-top: 0;
+}
+.resume-preview.theme-kendall .pv-header {
+  background: var(--accent);
+  color: #fff;
+  padding: 1.2rem 1.4rem;
+  margin: -2rem -2.2rem 1.2rem;
+  border-bottom: 0;
+}
+.resume-preview.theme-kendall .pv-name,
+.resume-preview.theme-kendall .pv-label,
+.resume-preview.theme-kendall .pv-contact,
+.resume-preview.theme-kendall .pv-contact a { color: #fff; }
+.resume-preview.theme-kendall .pv-label { opacity: .92; }
+.resume-preview.theme-kendall .sep { color: rgba(255,255,255,.7); }
+.resume-preview.theme-kendall .pv-section-title { border-bottom: 2px solid var(--accent); }
+.resume-preview.theme-kendall .pv-kendall-rail .pv-side-title { color: var(--accent); }
+
+.pv-kendall-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(220px, .9fr);
+  gap: 1.4rem;
+  align-items: start;
+}
+.pv-kendall-rail { border-left: 1px solid #d8dee5; padding-left: 1rem; }
+
+@media screen and (max-width: 900px) {
+  .pv-kendall-layout { grid-template-columns: 1fr; }
+  .pv-kendall-rail { border-left: 0; padding-left: 0; border-top: 1px solid #d8dee5; padding-top: 1rem; }
+}

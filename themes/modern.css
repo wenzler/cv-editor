@@ -1,0 +1,10 @@
+/* Modern — single column, teal accent, humanist sans. */
+.resume-preview.theme-modern {
+  --accent: #0f766e;
+  --accent-soft: #ecfdf7;
+  --heading-font: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  --body-font: "Segoe UI", Arial, sans-serif;
+  --name-size: 2.1rem;
+  --section-title-size: .82rem;
+}
+.resume-preview.theme-modern .pv-name { color: var(--accent); }

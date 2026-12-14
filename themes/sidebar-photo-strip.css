@@ -1,0 +1,26 @@
+/* Sidebar Photo Strip — square edge-to-edge photo on a neutral strip. */
+.resume-preview.theme-sidebar-photo-strip {
+  --sidebar-bg: #efefef;
+  --sidebar-edge: #d7d7d7;
+  --sidebar-rule: #c9c9c9;
+  --sidebar-text: #222;
+  --sidebar-heading: #111;
+  --sidebar-muted: #555;
+  --sidebar-title: #222;
+  --sidebar-link: #222;
+  --heading-font: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  --body-font: "Segoe UI", Arial, sans-serif;
+  padding: 0;
+}
+.resume-preview.theme-sidebar-photo-strip .pv-sidebar { background: var(--sidebar-bg); color: #222; }
+.resume-preview.theme-sidebar-photo-strip .pv-photo {
+  border-radius: 2px;
+  width: 100%;
+  height: 220px;
+  border: 0;
+  box-shadow: none;
+  margin-bottom: 1rem;
+  object-fit: cover;
+}
+.resume-preview.theme-sidebar-photo-strip .pv-photo-placeholder { border-radius: 2px; width: 100%; height: 220px; }
+.resume-preview.theme-sidebar-photo-strip .pv-side-title { color: #222; border-bottom-color: #bbb; }

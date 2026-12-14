@@ -1,0 +1,24 @@
+/* Harvard Classic — centred serif masthead, small caps, fine rules. */
+.resume-preview.theme-harvard {
+  --accent: #111827;
+  --accent-soft: #f5f5f5;
+  --heading-font: "Times New Roman", Times, Georgia, serif;
+  --body-font: "Times New Roman", Times, Georgia, serif;
+  --name-size: 2rem;
+  --section-title-size: .82rem;
+  --body-size: .94rem;
+  --line: 1.45;
+}
+.resume-preview.theme-harvard .pv-header { text-align: center; border-bottom: 1px solid #333; padding-bottom: .9rem; }
+.resume-preview.theme-harvard .pv-contact-row { justify-content: center; }
+.resume-preview.theme-harvard .pv-name { font-variant: small-caps; letter-spacing: .03em; }
+.resume-preview.theme-harvard .pv-label { font-style: italic; color: #333; }
+.resume-preview.theme-harvard .pv-section-title {
+  text-align: center;
+  border-bottom: 1px solid #333;
+  font-variant: small-caps;
+  letter-spacing: .08em;
+}
+.resume-preview.theme-harvard .pv-item-header { align-items: baseline; }
+.resume-preview.theme-harvard .pv-item-title { font-weight: 700; }
+.resume-preview.theme-harvard .pv-item-subtitle { font-style: italic; }

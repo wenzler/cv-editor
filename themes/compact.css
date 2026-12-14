@@ -1,0 +1,13 @@
+/* Compact — dense single column for one-page CVs. */
+.resume-preview.theme-compact {
+  --accent: #333;
+  --accent-soft: #f3f4f6;
+  --heading-font: Arial, Helvetica, sans-serif;
+  --body-font: Arial, Helvetica, sans-serif;
+  --name-size: 1.6rem;
+  --section-title-size: .78rem;
+  --body-size: .86rem;
+  --line: 1.35;
+  --section-gap: .8rem;
+}
+.resume-preview.theme-compact .pv-tag { padding: .05rem .4rem; }

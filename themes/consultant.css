@@ -1,0 +1,17 @@
+/* Consultant Polished — single column, understated rules, serif headings. */
+.resume-preview.theme-consultant {
+  --accent: #2f3a46;
+  --accent-soft: #f4f6f8;
+  --heading-font: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --body-font: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --name-size: 2.2rem;
+  --section-title-size: .8rem;
+  --body-size: .93rem;
+  --line: 1.55;
+}
+.resume-preview.theme-consultant .pv-header { border-bottom: 1px solid #cfd6dd; padding-bottom: 1.1rem; }
+.resume-preview.theme-consultant .pv-name { letter-spacing: .01em; }
+.resume-preview.theme-consultant .pv-label { font-family: var(--body-font); color: #5a6672; font-size: 1rem; letter-spacing: .02em; }
+.resume-preview.theme-consultant .pv-section-title { letter-spacing: .14em; border-bottom: 1px solid #d9dfe5; }
+.resume-preview.theme-consultant .pv-item-title { font-family: var(--heading-font); font-size: 1.02rem; }
+.resume-preview.theme-consultant .pv-summary { font-size: .96rem; }

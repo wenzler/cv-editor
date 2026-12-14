@@ -1,0 +1,103 @@
+/* Executive Slate — dark slate rail, Merriweather-style serif headings,
+   white rail text and a clean white main column. */
+.resume-preview.theme-executive-slate {
+  --sidebar-bg: #475569;
+  --sidebar-edge: #334155;
+  --sidebar-rule: rgba(255, 255, 255, .25);
+  --sidebar-text: #e2e8f0;
+  --sidebar-heading: #ffffff;
+  --sidebar-muted: #cbd5e1;
+  --sidebar-title: #ffffff;
+  --sidebar-link: #e2e8f0;
+  --accent: #475569;
+  --accent-soft: #eef2f6;
+  --heading-font: "Merriweather", Georgia, "Times New Roman", serif;
+  --body-font: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --name-size: 2rem;
+  --section-title-size: .9rem;
+  --body-size: .93rem;
+  --line: 1.55;
+  padding: 0;
+}
+.resume-preview.theme-executive-slate .pv-sidebar {
+  background: linear-gradient(to bottom, #475569 0%, #334155 100%);
+  color: #e2e8f0;
+  border-right: 0;
+}
+.resume-preview.theme-executive-slate .pv-photo {
+  border: 3px solid rgba(255, 255, 255, .45);
+  box-shadow: none;
+  background: #64748b;
+}
+.resume-preview.theme-executive-slate .pv-photo-placeholder { color: #f1f5f9; background: #64748b; }
+.resume-preview.theme-executive-slate .pv-sidebar-name { border-bottom: 1px solid rgba(255, 255, 255, .25); }
+.resume-preview.theme-executive-slate .pv-sidebar-name-text {
+  color: #fff;
+  font-family: var(--heading-font);
+  font-size: 1.35rem;
+  letter-spacing: -.01em;
+}
+.resume-preview.theme-executive-slate .pv-sidebar-label {
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: .72rem;
+  font-weight: 600;
+}
+.resume-preview.theme-executive-slate .pv-side-title {
+  color: #fff;
+  border-bottom: 2px solid rgba(255, 255, 255, .3);
+  letter-spacing: .12em;
+}
+.resume-preview.theme-executive-slate .pv-contact-list .pv-k { color: #cbd5e1; }
+.resume-preview.theme-executive-slate .pv-contact-list a { color: #e2e8f0; }
+
+/* Name lives in the rail in this theme; hide the duplicated main-column header. */
+.resume-preview.theme-executive-slate .pv-main-header { display: none; }
+.resume-preview.theme-executive-slate .pv-main { padding-top: 2.2rem; }
+.resume-preview.theme-executive-slate .pv-main .pv-section-title {
+  color: #475569;
+  border-bottom: 3px solid #475569;
+  letter-spacing: .1em;
+  font-size: .95rem;
+  position: relative;
+  padding-bottom: .45rem;
+}
+.resume-preview.theme-executive-slate .pv-main .pv-section-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 60px;
+  height: 3px;
+  background: #94a3b8;
+}
+.resume-preview.theme-executive-slate .pv-item-title {
+  font-family: var(--heading-font);
+  color: #1f2937;
+  font-size: 1.06rem;
+}
+.resume-preview.theme-executive-slate .pv-item-subtitle { color: #2f4f4f; font-weight: 600; }
+.resume-preview.theme-executive-slate .pv-summary { color: #475569; line-height: 1.75; }
+
+/* Rail sections sit on the dark panel, so keep their text light. */
+.resume-preview.theme-executive-slate .pv-sidebar .pv-section-title {
+  color: #fff;
+  border-bottom: 2px solid rgba(255, 255, 255, .3);
+  font-size: .78rem;
+  letter-spacing: .12em;
+  padding-bottom: .25rem;
+}
+.resume-preview.theme-executive-slate .pv-sidebar .pv-item-title,
+.resume-preview.theme-executive-slate .pv-sidebar .pv-skill-name { color: #fff; }
+.resume-preview.theme-executive-slate .pv-sidebar .pv-item-subtitle,
+.resume-preview.theme-executive-slate .pv-sidebar .pv-item-date,
+.resume-preview.theme-executive-slate .pv-sidebar .pv-item-meta,
+.resume-preview.theme-executive-slate .pv-sidebar .pv-item-summary,
+.resume-preview.theme-executive-slate .pv-sidebar .pv-summary,
+.resume-preview.theme-executive-slate .pv-sidebar .pv-highlights li { color: #cbd5e1; }
+.resume-preview.theme-executive-slate .pv-sidebar .pv-tag {
+  background: rgba(255, 255, 255, .1);
+  border-color: rgba(255, 255, 255, .25);
+  color: #e2e8f0;
+}

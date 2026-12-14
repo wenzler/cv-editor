@@ -1,0 +1,46 @@
+/* Sidebar Photo Full — no rail background, portrait runs the full width of
+   the left column, and the two columns are separated only by whitespace. */
+.resume-preview.theme-sidebar-photo-full {
+  --sidebar-bg: #ffffff;
+  --sidebar-edge: #ffffff;
+  --sidebar-rule: transparent;
+  --sidebar-text: #374151;
+  --sidebar-heading: #111827;
+  --sidebar-muted: #6b7280;
+  --sidebar-title: #111827;
+  --sidebar-link: #111827;
+  --accent: #1f2937;
+  --accent-soft: #f3f4f6;
+  --heading-font: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  --body-font: "Segoe UI", Arial, sans-serif;
+  --name-size: 2rem;
+  --section-title-size: .78rem;
+  --body-size: .92rem;
+  --line: 1.5;
+  padding: 0;
+  overflow: hidden;
+}
+.resume-preview.theme-sidebar-photo-full .pv-sidebar {
+  background: transparent;
+  border-right: 0;
+  padding-top: 0;
+}
+/* Full-bleed portrait: cancels the rail padding so the image is 100% wide. */
+.resume-preview.theme-sidebar-photo-full .pv-photo,
+.resume-preview.theme-sidebar-photo-full .pv-photo-placeholder {
+  width: calc(100% + 2.4rem);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  margin: 0 -1.2rem 1.2rem;
+  border: 0;
+  border-radius: 0 !important;
+  box-shadow: none;
+  background: #e5e7eb;
+}
+.resume-preview.theme-sidebar-photo-full .pv-photo-placeholder { color: #6b7280; font-size: 3rem; }
+.resume-preview.theme-sidebar-photo-full .pv-sidebar-name-text { color: #111827; }
+.resume-preview.theme-sidebar-photo-full .pv-sidebar-label { color: #6b7280; }
+.resume-preview.theme-sidebar-photo-full .pv-side-section .pv-item,
+.resume-preview.theme-sidebar-photo-full .pv-side-section .pv-skill { margin-bottom: .6rem; }
