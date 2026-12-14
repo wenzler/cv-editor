@@ -15,9 +15,12 @@
   const THEME_IDS = [
     'classic', 'modern', 'compact', 'consultant', 'harvard', 'kendall',
     'sidebar', 'sidebar-photo-strip', 'sidebar-photo-full', 'executive-slate',
-    'art-school-modern'
+    'art-school-modern', 'swiss-grid'
   ];
   const SIDEBAR_THEMES = ['sidebar', 'sidebar-photo-strip', 'sidebar-photo-full', 'executive-slate'];
+  // Set while building the preview so section renderers can emit theme-specific
+  // DOM (used by swiss-grid for its two-column timeline entries).
+  let renderLayoutTheme = '';
 
   // ---------- Utilities ----------
   const uid = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -1513,6 +1516,7 @@
   }
 
   function buildPreviewHtml(v, resume) {
+    renderLayoutTheme = v.theme || 'classic';
     const basics = isObj(resume.basics) ? resume.basics : {};
     const location = isObj(basics.location) ? basics.location : {};
     const profiles = Array.isArray(basics.profiles) ? basics.profiles : [];
@@ -1577,6 +1581,79 @@
           ${profileParts.length ? `<div class="pv-contact-row">${profileParts.join('<span class="sep">·</span>')}</div>` : ''}
         </div>` : ''}
       </div>`;
+
+    // Swiss Grid: narrow grey rail (portrait, address, personal data, compact
+    // side sections) + main column with two-column timeline entries. Mirrors the
+    // pdfmake layout: section-title rules and a dot/line between entry columns.
+    if (v.theme === 'swiss-grid') {
+      const sideTypes = ['languages', 'skills', 'interests'];
+      const isSideKey = (key) => {
+        if (sideTypes.includes(key)) return true;
+        if (!key.startsWith('cs:')) return false;
+        const cs = getCustomSectionByKey(v, key);
+        return !!cs && sideTypes.includes(cs.contentType);
+      };
+      const sideKeys = visibleSectionKeys.filter(isSideKey);
+      const mainKeys = visibleSectionKeys.filter(key => !isSideKey(key));
+
+      const addressLines = [
+        nonEmpty(location.address) ? location.address : '',
+        [location.postalCode, location.city].filter(nonEmpty).join(' '),
+        nonEmpty(location.region) ? location.region : '',
+        nonEmpty(location.countryCode) ? location.countryCode : ''
+      ].filter(nonEmpty);
+
+      const railContacts = [];
+      if (nonEmpty(basics.email)) railContacts.push(`<a href="mailto:${escapeHtml(basics.email)}">${escapeHtml(basics.email)}</a>`);
+      if (nonEmpty(basics.phone)) railContacts.push(`<span>${escapeHtml(basics.phone)}</span>`);
+      if (nonEmpty(basics.url)) railContacts.push(`<a href="${escapeHtml(externalHref(basics.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(basics.url)}</a>`);
+
+      const knownBasics = new Set(['name', 'label', 'image', 'email', 'phone', 'url', 'summary', 'location', 'profiles']);
+      const humanize = (key) => key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
+      const identityRows = Object.entries(basics)
+        .filter(([key, value]) => !knownBasics.has(key) && !Array.isArray(value) && !isObj(value) && hasValue(value))
+        .map(([key, value]) => `
+          <section class="pv-swiss-side-section">
+            <h2 class="pv-swiss-side-title">${escapeHtml(humanize(key))}</h2>
+            <div class="pv-swiss-side-value">${nl2br(String(value))}</div>
+          </section>`).join('');
+
+      const linkItems = profiles.filter(hasValue).map(p => {
+        const label = nonEmpty(p.network) ? p.network : (nonEmpty(p.url) ? p.url : 'Profile');
+        const text = nonEmpty(p.username) ? `${label}: ${p.username}` : label;
+        const href = nonEmpty(p.url) ? externalHref(p.url) : '';
+        return href
+          ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`
+          : `<span>${escapeHtml(text)}</span>`;
+      });
+      const linksSection = linkItems.length
+        ? `<section class="pv-swiss-side-section"><h2 class="pv-swiss-side-title">Links</h2><div class="pv-swiss-side-value">${linkItems.join('<br>')}</div></section>`
+        : '';
+
+      const portrait = nonEmpty(basics.image)
+        ? `<img class="pv-swiss-portrait" src="${escapeHtml(basics.image)}" alt="Portrait of ${escapeHtml(basics.name || 'candidate')}">`
+        : `<div class="pv-swiss-portrait pv-swiss-portrait-empty" aria-hidden="true"></div>`;
+
+      return `
+        <div class="pv-swiss-grid-layout">
+          <aside class="pv-swiss-rail" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
+            ${portrait}
+            ${addressLines.length ? `<div class="pv-swiss-address">${addressLines.map(nl2br).join('<br>')}</div>` : ''}
+            ${railContacts.length ? `<div class="pv-swiss-contact">${railContacts.join('<br>')}</div>` : ''}
+            ${identityRows}
+            ${linksSection}
+            ${renderMainSections(sideKeys)}
+          </aside>
+          <div class="pv-swiss-main">
+            <header class="pv-swiss-header" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
+              <h1 class="pv-name">${escapeHtml(basics.name || 'Your Name')}</h1>
+              ${nonEmpty(basics.label) ? `<p class="pv-label">${escapeHtml(basics.label)}</p>` : ''}
+            </header>
+            ${summaryHtml}
+            ${renderMainSections(mainKeys)}
+          </div>
+        </div>`;
+    }
 
     // Sidebar layout: photo/contact/skills/languages/interests in left rail, rest in main column.
     if (SIDEBAR_THEMES.includes(v.theme)) {
@@ -1809,6 +1886,32 @@
     const link = nonEmpty(url) ? externalHref(url) : '';
     const titleHtml = nonEmpty(title) ? escapeHtml(title) : '';
     const subHtml = nonEmpty(subtitle) ? escapeHtml(subtitle) : '';
+
+    if (renderLayoutTheme === 'swiss-grid') {
+      const orgHtml = subHtml
+        ? (link
+          ? `<a class="pv-swiss-org" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${subHtml}</a>`
+          : `<span class="pv-swiss-org">${subHtml}</span>`)
+        : '';
+      const metaParts = [];
+      if (nonEmpty(location) || nonEmpty(description)) metaParts.push(escapeHtml([location, description].filter(nonEmpty).join(' · ')));
+      if (hasRoles) metaParts.push(`Roles: ${escapeHtml(roles.filter(nonEmpty).join(', '))}`);
+      return `
+        <div class="pv-item pv-swiss-item">
+          <div class="pv-swiss-entry-left">
+            ${orgHtml}
+            ${metaParts.map(m => `<div class="pv-swiss-entry-meta">${m}</div>`).join('')}
+            ${nonEmpty(date) ? `<div class="pv-swiss-entry-date">${escapeHtml(date)}</div>` : ''}
+          </div>
+          <div class="pv-swiss-entry-right">
+            ${titleHtml ? `<div class="pv-swiss-entry-title">${titleHtml}</div>` : ''}
+            ${nonEmpty(summary) ? `<div class="pv-item-summary">${nl2br(summary)}</div>` : ''}
+            ${hasHighlights ? `<ul class="pv-highlights">${highlights.filter(nonEmpty).map(h => `<li>${nl2br(h)}</li>`).join('')}</ul>` : ''}
+            ${hasKeywords ? `<div class="pv-keywords">${keywords.filter(nonEmpty).map(k => `<span class="pv-tag">${escapeHtml(k)}</span>`).join('')}</div>` : ''}
+          </div>
+        </div>`;
+    }
+
     return `
       <div class="pv-item">
         <div class="pv-item-header">

@@ -32,7 +32,8 @@ themes/photo-shapes.css     round/square photo axis, loaded last
    before `themes/colors.css`.
 
 4. Add the id to `THEME_IDS` in `app.js` and an `<option>` in the
-   `#variantTheme` select.
+   `#variantTheme` select. Layouts with a different DOM structure (for example
+   `swiss-grid.css`) also add a short branch in `buildPreviewHtml()`.
 
 Keep print behaviour in mind: section titles are `<thead>` elements that
 repeat on page breaks, sidebar/right-rail layouts become tables when printing,

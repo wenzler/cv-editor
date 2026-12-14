@@ -1,0 +1,292 @@
+/* Swiss Grid — narrow grey rail, large name, section-title rules and a
+   two-column timeline inside each entry. Based on the supplied pdfmake/HTML
+   template: square portrait slot, indented address block, compact side data,
+   dot-and-line timeline between the organization and position columns. */
+.resume-preview.theme-swiss-grid {
+  --accent: #222222;
+  --accent-soft: #f4f4f4;
+  --heading-font: Roboto, "Helvetica Neue", Arial, sans-serif;
+  --body-font: Roboto, "Helvetica Neue", Arial, sans-serif;
+  --name-size: 1.8rem;
+  --section-title-size: .72rem;
+  --body-size: .68rem;
+  --line: 1.3;
+  --section-gap: .7rem;
+
+  --swiss-ink: #222222;
+  --swiss-mute: #949494;
+  --swiss-rule: #c8c8c8;
+  --swiss-rail-bg: #f4f4f4;
+  --swiss-rail-w: 204px;   /* 153pt */
+  --swiss-rail-gap: 44px;  /* 33pt  */
+  --swiss-left-col: 151px; /* 113pt */
+  --swiss-timeline-gap: 24px; /* 18pt */
+
+  color: var(--swiss-ink);
+}
+
+/* ===== Overall columns ===== */
+.theme-swiss-grid .pv-swiss-grid-layout {
+  display: grid;
+  grid-template-columns: var(--swiss-rail-w) minmax(0, 1fr);
+  column-gap: var(--swiss-rail-gap);
+  align-items: start;
+  min-height: 100%;
+}
+.theme-swiss-grid .pv-swiss-rail {
+  min-width: 0;
+  padding: 0 12px 1.5rem 24px;
+  background: var(--swiss-rail-bg);
+  font-size: .66rem;
+  line-height: 1.35;
+  color: var(--swiss-ink);
+}
+.theme-swiss-grid .pv-swiss-main { min-width: 0; padding: 0; }
+
+/* ===== Portrait slot (blank when no image is supplied) ===== */
+.theme-swiss-grid .pv-swiss-portrait {
+  display: block;
+  width: 120px;
+  height: 120px;
+  margin: 26px auto 26px;
+  object-fit: cover;
+  border: 0;
+  border-radius: 0 !important;
+  box-shadow: none;
+  background: #fff;
+}
+.theme-swiss-grid .pv-swiss-portrait-empty { background: transparent; }
+
+/* ===== Rail: address, contacts, personal data, side sections ===== */
+.theme-swiss-grid .pv-swiss-address {
+  padding-left: 34px;
+  margin-bottom: .9rem;
+  color: var(--swiss-ink);
+}
+.theme-swiss-grid .pv-swiss-contact {
+  padding-left: 34px;
+  margin-bottom: 1rem;
+  color: var(--swiss-mute);
+}
+.theme-swiss-grid .pv-swiss-contact a { color: var(--swiss-ink); text-decoration: none; }
+.theme-swiss-grid .pv-swiss-side-section { margin-bottom: .85rem; }
+.theme-swiss-grid .pv-swiss-side-title {
+  margin: 0 0 .12rem;
+  font-size: .66rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--swiss-ink);
+}
+.theme-swiss-grid .pv-swiss-side-value {
+  font-size: .66rem;
+  line-height: 1.35;
+  color: var(--swiss-mute);
+  overflow-wrap: anywhere;
+}
+
+/* Side sections are rendered with the shared table scaffold; keep their
+   headings compact and remove the main-column decoration rule. */
+.theme-swiss-grid .pv-swiss-rail .pv-section { margin-bottom: .85rem; padding: 0; }
+.theme-swiss-grid .pv-swiss-rail .pv-section-title {
+  margin: 0 0 .12rem;
+  padding: 0;
+  border: 0;
+  font-size: .66rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--swiss-ink);
+}
+.theme-swiss-grid .pv-swiss-rail .pv-section-title::after { display: none; }
+.theme-swiss-grid .pv-swiss-rail .pv-section-row > td { padding-bottom: .3rem; }
+.theme-swiss-grid .pv-swiss-rail .pv-item,
+.theme-swiss-grid .pv-swiss-rail .pv-skill { margin-bottom: .25rem; }
+.theme-swiss-grid .pv-swiss-rail .pv-item-title,
+.theme-swiss-grid .pv-swiss-rail .pv-item-header,
+.theme-swiss-grid .pv-swiss-rail .pv-skill-name { font-size: .66rem; font-weight: 700; color: var(--swiss-ink); }
+.theme-swiss-grid .pv-swiss-rail .pv-item-summary,
+.theme-swiss-grid .pv-swiss-rail .pv-item-date,
+.theme-swiss-grid .pv-swiss-rail .pv-item-meta,
+.theme-swiss-grid .pv-swiss-rail .pv-skill-level,
+.theme-swiss-grid .pv-swiss-rail .pv-tag { font-size: .66rem; color: var(--swiss-mute); }
+.theme-swiss-grid .pv-swiss-rail .pv-tag { background: transparent; border: 0; padding: 0; }
+.theme-swiss-grid .pv-swiss-rail .pv-highlights { padding-left: 1rem; font-size: .66rem; color: var(--swiss-mute); }
+.theme-swiss-grid .pv-swiss-rail a { color: var(--swiss-mute); }
+
+/* ===== Main masthead ===== */
+.theme-swiss-grid .pv-swiss-header {
+  margin: 0 0 .9rem;
+  padding: 0 0 .75rem;
+  border-bottom: 1px solid var(--swiss-rule);
+}
+.theme-swiss-grid .pv-swiss-header .pv-name {
+  margin: 0;
+  font-family: var(--heading-font);
+  font-size: var(--name-size);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -.01em;
+  color: var(--swiss-ink);
+}
+.theme-swiss-grid .pv-swiss-header .pv-label {
+  margin: .3rem 0 0;
+  font-size: .7rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--swiss-mute);
+}
+
+/* ===== Main section headings: title + growing rule ===== */
+.theme-swiss-grid .pv-swiss-main .pv-section { margin-bottom: .7rem; padding: 0; }
+.theme-swiss-grid .pv-swiss-main .pv-section-title {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: 0 0 .45rem;
+  padding: 0;
+  border: 0;
+  font-family: var(--heading-font);
+  font-size: var(--section-title-size);
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--swiss-ink);
+  white-space: nowrap;
+}
+.theme-swiss-grid .pv-swiss-main .pv-section-title::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--swiss-rule);
+}
+.theme-swiss-grid .pv-swiss-main .pv-section-row > td { padding-bottom: .35rem; }
+.theme-swiss-grid .pv-swiss-main .pv-summary { font-size: .68rem; color: var(--swiss-mute); }
+
+/* ===== Timeline entries =====
+   The renderer emits .pv-swiss-item for time-entry-like sections; references
+   and free text keep the normal single-column markup. */
+.theme-swiss-grid .pv-swiss-main .pv-swiss-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--swiss-left-col) minmax(0, 1fr);
+  column-gap: var(--swiss-timeline-gap);
+  align-items: start;
+  min-height: 1.1rem;
+}
+.theme-swiss-grid .pv-swiss-entry-left,
+.theme-swiss-grid .pv-swiss-entry-right { min-width: 0; }
+.theme-swiss-grid .pv-swiss-org {
+  display: block;
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--swiss-ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.theme-swiss-grid .pv-swiss-entry-title {
+  font-size: .68rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--swiss-ink);
+  overflow-wrap: anywhere;
+}
+.theme-swiss-grid .pv-swiss-entry-meta,
+.theme-swiss-grid .pv-swiss-entry-date {
+  font-size: .66rem;
+  line-height: 1.3;
+  color: var(--swiss-mute);
+  overflow-wrap: anywhere;
+}
+.theme-swiss-grid .pv-swiss-main .pv-item-summary {
+  margin: 0;
+  font-size: .66rem;
+  color: var(--swiss-mute);
+}
+.theme-swiss-grid .pv-swiss-main .pv-highlights {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: .66rem;
+  color: var(--swiss-mute);
+}
+.theme-swiss-grid .pv-swiss-main .pv-keywords { margin-top: .15rem; }
+.theme-swiss-grid .pv-swiss-main .pv-tag { padding: 0; border: 0; background: transparent; color: var(--swiss-mute); font-size: .62rem; }
+
+/* Timeline line and dot. Each entry lives in its own table row, so the line is
+   drawn on all rows except the last one in a section. */
+.theme-swiss-grid .pv-swiss-main .pv-swiss-item::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--swiss-left-col) + var(--swiss-timeline-gap) / 2 - 3.5px);
+  top: 0;
+  width: 7px;
+  height: 7px;
+  border: 2px solid var(--swiss-ink);
+  border-radius: 50%;
+  background: #fff;
+}
+.theme-swiss-grid .pv-swiss-main .pv-section-row:not(:last-child) .pv-swiss-item::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--swiss-left-col) + var(--swiss-timeline-gap) / 2 - .5px);
+  top: .35rem;
+  bottom: -.35rem;
+  width: 1px;
+  background: var(--swiss-rule);
+}
+
+@media screen and (max-width: 700px) {
+  .theme-swiss-grid .pv-swiss-grid-layout { grid-template-columns: 1fr; row-gap: 1rem; }
+  .theme-swiss-grid .pv-swiss-rail { padding: 0 0 1rem; }
+  .theme-swiss-grid .pv-swiss-portrait { margin-top: 1rem; }
+}
+
+@media print {
+  .resume-preview.theme-swiss-grid {
+    --name-size: 22pt;
+    --section-title-size: 8pt;
+    --body-size: 7.5pt;
+    --line: 1.28;
+    --swiss-rail-w: 153pt;
+    --swiss-rail-gap: 33pt;
+    --swiss-left-col: 113pt;
+    --swiss-timeline-gap: 18pt;
+    padding: 0 !important;
+  }
+
+  /* Keep the rail beside the content on every printed page, with the same
+     background continuation used by the shared sidebar scaffold. */
+  .theme-swiss-grid .pv-swiss-grid-layout {
+    display: table !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+    background: linear-gradient(to right,
+      var(--swiss-rail-bg) 0 var(--swiss-rail-w),
+      #ffffff var(--swiss-rail-w)) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .theme-swiss-grid .pv-swiss-rail {
+    display: table-cell !important;
+    width: var(--swiss-rail-w) !important;
+    vertical-align: top !important;
+    padding: 0 9pt 0 18pt !important;
+    background: var(--swiss-rail-bg) !important;
+  }
+  .theme-swiss-grid .pv-swiss-main {
+    display: table-cell !important;
+    vertical-align: top !important;
+    padding: 0 !important;
+  }
+  .theme-swiss-grid .pv-swiss-portrait { width: 90pt; height: 90pt; margin: 20pt auto 18pt; }
+  .theme-swiss-grid .pv-swiss-address { padding-left: 26pt; }
+  .theme-swiss-grid .pv-swiss-contact { padding-left: 26pt; }
+  .theme-swiss-grid .pv-swiss-header { margin-bottom: 8pt; padding-bottom: 5pt; }
+  .theme-swiss-grid .pv-swiss-main .pv-section { margin-bottom: 6pt; }
+  .theme-swiss-grid .pv-swiss-main .pv-section-title { margin-bottom: 3pt; }
+  .theme-swiss-grid .pv-swiss-main .pv-section-row > td { padding-bottom: 3pt; }
+  .theme-swiss-grid .pv-swiss-main .pv-swiss-item::after { top: 0; }
+}
