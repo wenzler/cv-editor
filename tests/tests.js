@@ -1010,11 +1010,54 @@ test('line-break mode and print margin CSS are configurable and persisted', asyn
 
   const styleText = qs(doc, '#print-page-style').textContent;
   assert(/^\s*@page\s*\{[^}]*size:/.test(styleText), 'top-level @page size rule should be emitted');
-  assert(/(?:^|\})\s*@page\s*\{[^}]*margin-top:\s*14mm[^}]*margin-bottom:\s*14mm/s.test(styleText), `top-level @page margin descriptors should be emitted, got: ${styleText.slice(0, 220)}`);
+  assert(/@page\s*\{[^}]*margin-top:\s*14mm[^}]*margin-bottom:\s*14mm/s.test(styleText), `top-level @page margin descriptors should be emitted, got: ${styleText.slice(0, 220)}`);
+  // CSSOM page rule (static styles.css + injected style) must also carry the margins.
+  let foundPageRule = false;
+  for (const sheet of Array.from(doc.styleSheets)) {
+    let rules;
+    try { rules = sheet.cssRules; } catch { continue; }
+    for (const rule of Array.from(rules || [])) {
+      if (rule.type !== 6) continue;
+      foundPageRule = true;
+      assertEqual(rule.style.getPropertyValue('margin-top').trim(), '14mm', 'CSSPageRule margin-top updated');
+      assertEqual(rule.style.getPropertyValue('margin-bottom').trim(), '14mm', 'CSSPageRule margin-bottom updated');
+    }
+  }
+  assert(foundPageRule, 'at least one CSSPageRule exists');
 
   const fab = qs(doc, '#btnOpenAddSection');
   const bottom = parseFloat(win.getComputedStyle(fab).bottom);
   assert(Math.abs(bottom - 68) < 1, `FAB bottom should be 4.25rem (68px), got ${bottom}px`);
+});
+
+test('color scheme applies visible accents across every layout theme', async () => {
+  const { win, doc } = await createAppFrame();
+  const themeSel = qs(doc, '#variantTheme');
+  const colorSel = qs(doc, '#variantColor');
+  dispatchChange(colorSel, 'green');
+  await sleep(60);
+  const green = 'rgb(31, 106, 74)'; // #1f6a4a
+  const checks = [
+    ['classic', '.pv-section-title', 'color'],
+    ['modern', '.pv-name', 'color'],
+    ['compact', '.pv-section-title', 'color'],
+    ['consultant', '.pv-section-title', 'color'],
+    ['harvard', '.pv-section-title', 'color'],
+    ['art-school-modern', '.pv-item-subtitle', 'color'],
+    ['swiss-grid', '.pv-name', 'color'],
+    ['sidebar', '.pv-side-title', 'color'],
+    ['sidebar-photo-strip', '.pv-side-title', 'color'],
+    ['sidebar-photo-full', '.pv-side-title', 'color'],
+    ['executive-slate', '.pv-main .pv-section-title', 'color'],
+    ['kendall', '.pv-header', 'backgroundColor']
+  ];
+  for (const [theme, selector, prop] of checks) {
+    dispatchChange(themeSel, theme);
+    await sleep(90);
+    const el = qs(doc, selector);
+    const cs = win.getComputedStyle(el);
+    assertEqual(cs[prop], green, `${theme}: ${selector} ${prop} should use the selected green accent`);
+  }
 });
 
 async function runAll() {

@@ -2292,13 +2292,9 @@
     // Top/bottom margins are real @page margins so they repeat on every printed
     // page (including after manual and automatic page breaks). Left/right are
     // internal padding per theme, preserving flush rails and full-bleed headers.
-    style.textContent = `@page { size: ${size === 'letter' ? 'letter' : 'A4'}; }
-@page {
-  margin-top: ${marginMm}mm;
-  margin-right: 0;
-  margin-bottom: ${bottom}mm;
-  margin-left: 0;
-}
+    const pageSize = size === 'letter' ? 'letter' : 'A4';
+    const marginRule = `margin: ${marginMm}mm 0 ${bottom}mm 0; margin-top: ${marginMm}mm; margin-right: 0; margin-bottom: ${bottom}mm; margin-left: 0;`;
+    style.textContent = `@page { size: ${pageSize}; ${marginRule} }
 @media print {
   .resume-preview { --print-pad-x: ${marginMm}mm; }
   .resume-preview:not(.theme-swiss-grid) { padding: 0 var(--print-pad-x) !important; }
@@ -2306,6 +2302,24 @@
   .resume-preview.theme-swiss-grid .pv-swiss-main { padding-top: 0 !important; padding-right: ${marginMm}mm !important; padding-bottom: 0 !important; }
   .resume-preview.theme-swiss-grid .pv-swiss-rail-rest { padding-bottom: 0 !important; }
 }`;
+    // Also update the CSSPageRule objects directly (static styles.css + injected
+    // style). Some Firefox versions ignore @page rules that only exist in
+    // dynamically rewritten style text when building print preview.
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules;
+      try { rules = sheet.cssRules; } catch (e) { continue; }
+      for (const rule of Array.from(rules || [])) {
+        if (!rule || rule.type !== 6) continue; // CSSRule.PAGE_RULE
+        try {
+          rule.style.setProperty('size', pageSize);
+          rule.style.setProperty('margin', `${marginMm}mm 0 ${bottom}mm 0`);
+          rule.style.setProperty('margin-top', `${marginMm}mm`);
+          rule.style.setProperty('margin-right', '0');
+          rule.style.setProperty('margin-bottom', `${bottom}mm`);
+          rule.style.setProperty('margin-left', '0');
+        } catch (e) {}
+      }
+    }
   }
 
   function renderPageGuides() {

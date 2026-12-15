@@ -1,15 +1,15 @@
 /* Sidebar — left rail with a round portrait and a soft tinted panel. */
 .resume-preview.theme-sidebar {
-  --sidebar-bg: #f3f6f9;
-  --sidebar-edge: #dbe3ea;
-  --sidebar-rule: #ccd8e3;
-  --sidebar-text: #253041;
-  --sidebar-heading: #183a57;
-  --sidebar-muted: #5a6a7a;
-  --sidebar-title: #1f4b6e;
-  --sidebar-link: #1f4b6e;
   --accent: #1f4b6e;
   --accent-soft: #eaf2f8;
+  --sidebar-bg: color-mix(in srgb, var(--accent) 7%, #ffffff);
+  --sidebar-edge: color-mix(in srgb, var(--accent) 22%, #ffffff);
+  --sidebar-rule: color-mix(in srgb, var(--accent) 26%, #ffffff);
+  --sidebar-text: #253041;
+  --sidebar-heading: var(--accent);
+  --sidebar-muted: #5a6a7a;
+  --sidebar-title: var(--accent);
+  --sidebar-link: var(--accent);
   --heading-font: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
   --body-font: "Segoe UI", Arial, sans-serif;
   --name-size: 1.8rem;

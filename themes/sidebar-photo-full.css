@@ -4,13 +4,13 @@
   --sidebar-bg: #ffffff;
   --sidebar-edge: #ffffff;
   --sidebar-rule: transparent;
-  --sidebar-text: #374151;
-  --sidebar-heading: #111827;
-  --sidebar-muted: #6b7280;
-  --sidebar-title: #111827;
-  --sidebar-link: #111827;
   --accent: #1f2937;
   --accent-soft: #f3f4f6;
+  --sidebar-text: #374151;
+  --sidebar-heading: var(--accent);
+  --sidebar-muted: #6b7280;
+  --sidebar-title: var(--accent);
+  --sidebar-link: var(--accent);
   --heading-font: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
   --body-font: "Segoe UI", Arial, sans-serif;
   --name-size: 2rem;
@@ -37,10 +37,10 @@
   border: 0;
   border-radius: 0 !important;
   box-shadow: none;
-  background: #e5e7eb;
+  background: color-mix(in srgb, var(--accent) 9%, #ffffff);
 }
-.resume-preview.theme-sidebar-photo-full .pv-photo-placeholder { color: #6b7280; font-size: 3rem; }
-.resume-preview.theme-sidebar-photo-full .pv-sidebar-name-text { color: #111827; }
-.resume-preview.theme-sidebar-photo-full .pv-sidebar-label { color: #6b7280; }
+.resume-preview.theme-sidebar-photo-full .pv-photo-placeholder { color: color-mix(in srgb, var(--accent) 50%, #ffffff); font-size: 3rem; }
+.resume-preview.theme-sidebar-photo-full .pv-sidebar-name-text { color: var(--sidebar-heading); }
+.resume-preview.theme-sidebar-photo-full .pv-sidebar-label { color: var(--sidebar-muted); }
 .resume-preview.theme-sidebar-photo-full .pv-side-section .pv-item,
 .resume-preview.theme-sidebar-photo-full .pv-side-section .pv-skill { margin-bottom: .6rem; }

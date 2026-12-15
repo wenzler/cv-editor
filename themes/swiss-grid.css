@@ -14,10 +14,11 @@
   --line: 1.3;
   --section-gap: .7rem;
 
-  --swiss-ink: #222222;
+  --swiss-ink: var(--accent, #222222);
   --swiss-mute: #949494;
   --swiss-rule: #c8c8c8;
-  --swiss-rail-bg: #f4f4f4;
+  --swiss-rule: color-mix(in srgb, var(--accent, #222222) 22%, #ffffff);
+  --swiss-rail-bg: var(--accent-soft, #f4f4f4);
   --swiss-rail-w: 250px;
   --swiss-rail-gap: 44px;  /* 33pt  */
   --swiss-left-col: 151px; /* 113pt */
@@ -64,8 +65,8 @@
   place-items: center;
   height: var(--swiss-rail-w);
   margin: 0;
-  background: #e9e9e9;
-  color: #b7b7b7;
+  background: color-mix(in srgb, var(--accent, #222222) 10%, #ffffff);
+  color: color-mix(in srgb, var(--accent, #222222) 32%, #ffffff);
 }
 .theme-swiss-grid .pv-swiss-portrait-empty svg { width: 46%; height: 46%; }
 
@@ -342,7 +343,7 @@
     padding: 18pt 0 0 24pt !important;
   }
   .theme-swiss-grid .pv-swiss-portrait { width: 100%; height: var(--swiss-rail-w); margin: 0; }
-  .theme-swiss-grid .pv-swiss-portrait-empty { display: grid; height: var(--swiss-rail-w); margin: 0; background: #e9e9e9; }
+  .theme-swiss-grid .pv-swiss-portrait-empty { display: grid; height: var(--swiss-rail-w); margin: 0; background: color-mix(in srgb, var(--accent, #222222) 10%, #ffffff); }
   .theme-swiss-grid .pv-swiss-contact-card { margin: 0; padding: 12pt 10pt 10pt 18pt; background: #fff !important; }
   .theme-swiss-grid .pv-swiss-contact { padding: 0 10pt 10pt 18pt !important; background: #fff !important; margin: 0 !important; }
   .theme-swiss-grid .pv-swiss-rail-rest { padding: 12pt 10pt 12pt 18pt !important; background: var(--swiss-rail-bg) !important; }

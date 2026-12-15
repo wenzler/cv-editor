@@ -1,3 +1,14 @@
+/* Default print page box. app.js updates this rule for the chosen paper/margins;
+   it lives in a static stylesheet so Firefox's print preview always sees it. */
+@page {
+  size: A4;
+  margin: 14mm 0 14mm 0;
+  margin-top: 14mm;
+  margin-right: 0;
+  margin-bottom: 14mm;
+  margin-left: 0;
+}
+
 /* ===== Base / layout ===== */
 :root {
   --ui-bg: #f3f4f6;
