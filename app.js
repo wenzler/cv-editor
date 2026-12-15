@@ -1665,11 +1665,12 @@
       const iconAddress = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8 3 6.1v7.2h3.3V9.4h3.4v3.9H13V6.1L8 1.8Z" stroke="currentColor" stroke-width="1.1"/></svg>`;
       const iconMail = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12v8H2V4Z" stroke="currentColor" stroke-width="1.1"/><path d="m2.5 4.5 5.1 4.3a.6.6 0 0 0 .8 0l5.1-4.3" stroke="currentColor" stroke-width="1.1"/></svg>`;
       const iconPhone = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 2.3h1.7l.9 2.5-1.2.8c.6 1.1 1.4 2 2.5 2.5l.8-1.2 2.5.9V9.5c0 1-.8 1.8-1.8 1.8A7.9 7.9 0 0 1 3.2 4.1c0-1 .8-1.8 1.8-1.8Z" stroke="currentColor" stroke-width="1.1"/></svg>`;
+      const iconLink = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.7 9.3a2 2 0 0 0 2.8 0l2.8-2.8a2 2 0 0 0-2.8-2.8L8.2 5" stroke="currentColor" stroke-width="1.1"/><path d="M9.3 6.7a2 2 0 0 0-2.8 0L3.7 9.5a2 2 0 1 0 2.8 2.8L7.8 11" stroke="currentColor" stroke-width="1.1"/></svg>`;
 
       const railContactLines = [];
       if (nonEmpty(basics.email)) railContactLines.push(`<div class="pv-swiss-contact-line"><span class="pv-swiss-contact-icon">${iconMail}</span><a href="mailto:${escapeHtml(basics.email)}">${escapeHtml(basics.email)}</a></div>`);
       if (nonEmpty(basics.phone)) railContactLines.push(`<div class="pv-swiss-contact-line"><span class="pv-swiss-contact-icon">${iconPhone}</span><span>${escapeHtml(basics.phone)}</span></div>`);
-      if (nonEmpty(basics.url)) railContactLines.push(`<div class="pv-swiss-contact-line"><span class="pv-swiss-contact-icon">${iconMail}</span><a href="${escapeHtml(externalHref(basics.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(basics.url)}</a></div>`);
+      if (nonEmpty(basics.url)) railContactLines.push(`<div class="pv-swiss-contact-line"><span class="pv-swiss-contact-icon">${iconLink}</span><a href="${escapeHtml(externalHref(basics.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(basics.url)}</a></div>`);
 
       const knownBasics = new Set(['name', 'label', 'image', 'email', 'phone', 'url', 'summary', 'location', 'profiles']);
       const humanize = (key) => key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
