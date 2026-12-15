@@ -1054,23 +1054,31 @@
     const card = document.createElement('section');
     card.className = 'section-card';
     card.dataset.section = key;
-    card.draggable = true;
 
-    card.addEventListener('dragstart', (e) => {
-      card.classList.add('dragging');
-      startDragAutoScroll();
-      document.getElementById('sectionsEditor')?.classList.add('section-dragging');
-      e.dataTransfer.effectAllowed='move';
-      e.dataTransfer.setData('text/plain', key);
-    });
-    card.addEventListener('dragend', () => { card.classList.remove('dragging'); stopDragAutoScroll(); });
-    card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drag-over'); });
+    card.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; card.classList.add('drag-over'); });
     card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
     card.addEventListener('drop', (e) => { e.preventDefault(); card.classList.remove('drag-over'); stopDragAutoScroll(); const fromKey=e.dataTransfer.getData('text/plain'); if(!fromKey||fromKey===key) return; reorderSection(fromKey, key, { pin: 'target' }); });
 
     const header = document.createElement('div');
     header.className = 'section-header';
     header.tabIndex = 0;
+    header.draggable = true;
+    header.title = 'Drag to reorder. Click to collapse/expand.';
+    let dragBlocked = false;
+    header.addEventListener('mousedown', (e) => { dragBlocked = !!e.target.closest('button, input, textarea, select, a'); });
+    header.addEventListener('dragstart', (e) => {
+      if (dragBlocked) { e.preventDefault(); return; }
+      card.classList.add('dragging');
+      startDragAutoScroll();
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', key);
+      // Collapse only after the drag has actually started; changing layout in
+      // dragstart can cancel native drags in some browsers.
+      requestAnimationFrame(() => {
+        if (dragScrollActive) document.getElementById('sectionsEditor')?.classList.add('section-dragging');
+      });
+    });
+    header.addEventListener('dragend', () => { card.classList.remove('dragging'); stopDragAutoScroll(); });
     header.innerHTML = `
       <span class="drag-handle" aria-hidden="true">⠿</span>
       <div class="section-title-wrap">
@@ -1216,18 +1224,10 @@
     const card = document.createElement('section');
     card.className = 'section-card';
     card.dataset.section = def.key;
-    card.draggable = true;
 
-    // drag & drop for sections
-    card.addEventListener('dragstart', (e) => {
-      card.classList.add('dragging');
-      startDragAutoScroll();
-      document.getElementById('sectionsEditor')?.classList.add('section-dragging');
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', def.key);
-    });
-    card.addEventListener('dragend', () => { card.classList.remove('dragging'); stopDragAutoScroll(); });
-    card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drag-over'); });
+    // Drag/drop target for section headers. Only the header is draggable so
+    // dragging inside inputs/entries never has to guess what should move.
+    card.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; card.classList.add('drag-over'); });
     card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
     card.addEventListener('drop', (e) => {
       e.preventDefault();
@@ -1241,9 +1241,25 @@
     const header = document.createElement('div');
     header.className = 'section-header';
     header.tabIndex = 0;
+    header.draggable = true;
     header.setAttribute('role', 'button');
     header.setAttribute('aria-expanded', 'true');
     header.title = 'Drag to reorder. Click to collapse/expand.';
+    let dragBlocked = false;
+    header.addEventListener('mousedown', (e) => { dragBlocked = !!e.target.closest('button, input, textarea, select, a'); });
+    header.addEventListener('dragstart', (e) => {
+      if (dragBlocked) { e.preventDefault(); return; }
+      card.classList.add('dragging');
+      startDragAutoScroll();
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', def.key);
+      // Collapse only after the drag has actually started; changing layout in
+      // dragstart can cancel native drags in some browsers.
+      requestAnimationFrame(() => {
+        if (dragScrollActive) document.getElementById('sectionsEditor')?.classList.add('section-dragging');
+      });
+    });
+    header.addEventListener('dragend', () => { card.classList.remove('dragging'); stopDragAutoScroll(); });
 
     const handle = document.createElement('span');
     handle.className = 'drag-handle';
@@ -1643,34 +1659,7 @@
       items.forEach((item, idx) => {
         const card = document.createElement('div');
         card.className = 'entry-card';
-        card.draggable = true;
         card.dataset.index = String(idx);
-        card.dataset.entrySection = def.key;
-
-        card.addEventListener('dragstart', (e) => {
-          e.stopPropagation();
-          card.classList.add('dragging');
-          e.dataTransfer.effectAllowed = 'move';
-          e.dataTransfer.setData('text/entry-index', String(idx));
-          e.dataTransfer.setData('text/entry-section', def.key);
-          startDragAutoScroll();
-        });
-        card.addEventListener('dragend', () => { card.classList.remove('dragging'); stopDragAutoScroll(); });
-        card.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); card.classList.add('drag-over'); });
-        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
-        card.addEventListener('drop', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          card.classList.remove('drag-over');
-          stopDragAutoScroll();
-          const fromSection = e.dataTransfer.getData('text/entry-section');
-          const fromIdx = Number(e.dataTransfer.getData('text/entry-index'));
-          if (fromSection !== def.key || Number.isNaN(fromIdx) || fromIdx === idx) return;
-          const pinTop = card.getBoundingClientRect().top;
-          const [moved] = items.splice(fromIdx, 1);
-          items.splice(idx, 0, moved);
-          emit(idx, { pinTop });
-        });
 
         const header = document.createElement('div');
         header.className = 'entry-header';

@@ -921,6 +921,36 @@ test('repeated section moves stay reliable (fresh DOM each move)', async () => {
   }
 });
 
+test('section drag-and-drop uses header handle, collapses bodies and reorders', async () => {
+  const { win, doc } = await createAppFrame();
+  const editor = qs(doc, '#sectionsEditor');
+  const fromCard = qs(doc, '.section-card[data-section="work"]');
+  const toCard = qs(doc, '.section-card[data-section="education"]');
+  const fromHeader = fromCard.querySelector('.section-header');
+  const workEntry = fromCard.querySelector('.entry-card');
+
+  assertEqual(fromCard.draggable, false, 'section card body is not draggable');
+  assertEqual(fromHeader.draggable, true, 'section header is draggable');
+  assertEqual(workEntry.draggable, false, 'entries rely on up/down buttons, not drag');
+
+  const dt = new win.DataTransfer();
+  fromHeader.dispatchEvent(new win.DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  await sleep(80);
+  assert(editor.classList.contains('section-dragging'), 'dragging a section collapses all section bodies');
+  assert(fromCard.classList.contains('dragging'), 'drag source gets dragging class');
+
+  toCard.dispatchEvent(new win.DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  toCard.dispatchEvent(new win.DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+  await sleep(180);
+
+  const db = getStorage(win);
+  const v = activeVariant(db);
+  const order = v.sectionOrder.filter(k => v.visibleSections[k]);
+  assert(order.indexOf('work') > order.indexOf('education'), 'work dropped onto education moves after it');
+  assert(!editor.classList.contains('section-dragging'), 'drag mode collapses/cleans up after drop');
+  assert(!doc.querySelector('.section-card.dragging'), 'drag source cleanup after drop');
+});
+
 async function runAll() {
   const results = { tests: [], passed: 0, failed: 0, consoleErrors: [], startedAt: new Date().toISOString() };
   const only = new URLSearchParams(location.search).get('only');
