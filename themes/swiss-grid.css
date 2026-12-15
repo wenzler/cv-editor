@@ -119,7 +119,7 @@
 
 /* Side sections are rendered with the shared table scaffold; keep their
    headings compact and remove the main-column decoration rule. */
-.theme-swiss-grid .pv-swiss-rail .pv-section { margin-bottom: .85rem; padding: 0; }
+.theme-swiss-grid .pv-swiss-rail .pv-section { margin: 0 0 .85rem; padding: 0; }
 .theme-swiss-grid .pv-swiss-rail .pv-section-title {
   margin: 0 0 .12rem;
   padding: 0;
@@ -170,7 +170,7 @@
 }
 
 /* ===== Main section headings: title + growing rule ===== */
-.theme-swiss-grid .pv-swiss-main .pv-section { margin-bottom: .7rem; padding: 0; }
+.theme-swiss-grid .pv-swiss-main .pv-section { margin: 0 0 .7rem; padding: 0; }
 .theme-swiss-grid .pv-swiss-main .pv-section-title {
   display: flex;
   align-items: center;
