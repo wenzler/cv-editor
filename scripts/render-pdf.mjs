@@ -292,14 +292,20 @@ function makeJob(raw, baseDir, defaults, index, themes, strict) {
   if (!themes.includes(theme)) {
     throw new Error(`Job ${index + 1}: theme ${JSON.stringify(theme)} has no themes/${theme}.css. Available: ${themes.join(', ')}`);
   }
-  const color = options.color || source.color || 'blue';
-  const photoShape = options.photoShape || source.photoShape || 'round';
+  const meta = isObj(source.resume.meta) ? source.resume.meta : {};
+  const metaPrint = isObj(meta.print) ? meta.print : {};
+  const color = options.color || source.color || meta.color || 'blue';
+  const photoShape = options.photoShape || source.photoShape || meta.photoShape || 'round';
   if (!COLOR_VALUES.includes(color)) throw new Error(`Job ${index + 1}: unknown color ${JSON.stringify(color)}`);
   if (!PHOTO_SHAPE_VALUES.includes(photoShape)) throw new Error(`Job ${index + 1}: unknown photo shape ${JSON.stringify(photoShape)}`);
 
-  const paper = options.paper || 'a4';
-  const margin = options.margin !== undefined ? options.margin : DEFAULT_MARGIN_MM;
-  const lines = options.lines !== undefined ? options.lines : 0;
+  const paper = options.paper || metaPrint.paper || 'a4';
+  const metaMargin = Number(metaPrint.marginMm);
+  const metaLines = Number(metaPrint.pageBreakLines);
+  const margin = options.margin !== undefined ? options.margin
+    : (Number.isFinite(metaMargin) ? Math.max(0, Math.min(60, metaMargin)) : DEFAULT_MARGIN_MM);
+  const lines = options.lines !== undefined ? options.lines
+    : (Number.isFinite(metaLines) ? Math.max(-20, Math.min(20, metaLines)) : 0);
   if (!PAPER_VALUES.includes(paper)) throw new Error(`Job ${index + 1}: unknown paper ${JSON.stringify(paper)}`);
 
   const output = raw.output

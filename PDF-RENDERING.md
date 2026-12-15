@@ -146,10 +146,12 @@ fails (useful for CI/automation).
 
 - `basics` is an object; `work/volunteer/education/awards/certificates/publications/skills/languages/interests/references/projects` are arrays.
 - Dates are free-form strings in the UI; ISO-like `YYYY-MM-DD` / `YYYY-MM` / `YYYY` sorts/displays best.
-- `meta` is **metadata only** (version/canonical/language/lastModified) and is never rendered as a CV body section.
-- `custom.cvEditor` carries layout state (custom sections, section order, visibility). Unknown fields are preserved.
+- `meta` is **metadata only** (version/canonical/language/lastModified) and is never rendered as a CV body section. The editor also stores layout/theme metadata there: `meta.theme`, `meta.color`, `meta.photoShape`, `meta.sectionPlacements` (`section key -> main | sidebar`) and `meta.print` (`paper`, `marginMm`, `pageBreakLines`). These restore presentation when a single `resume.json` is imported.
+- `custom.cvEditor` carries editor structure (custom sections, page breaks, `sectionOrder`, `visibleSections`). Unknown fields are preserved.
+- Education entries accept `summary` (plus courses); certificates accept `credentialId`, `expiryDate` and `summary` — these are in the bundled JSON Resume schema.
+- Rail-theme placement (`main`/`sidebar`) is metadata via `meta.sectionPlacements`; section order is the single `sectionOrder` filtered by placement.
 - Custom section `contentType` is one of: `text`, `timeEntries`, `skills`, `certificates`, `education`, `projects`, `languages`, `references`, `interests`, `awards`, `publications`, `volunteer`, `pageBreak`.
-- A `pageBreak` custom section renders as a forced page break.
+- A `pageBreak` custom section forces the following content onto a new printed page, regardless of how full the previous page is (implemented by applying `break-before: page` to the next content block).
 
 ### Render options (the template/paper selection surface)
 

@@ -159,7 +159,7 @@
             </label>
           </div>
           <p class="hint">Print margin sets the real <code>@page</code> margin; the line nudge shifts the print bottom margin (and the guides) so content breaks where your printer/PDF actually breaks. Section titles repeat automatically across automatic page breaks when printing.</p>
-          <p class="hint">Theme/paper affect preview &amp; print only; resume data stays standard JSON Resume. Sidebar layouts use <code>basics.image</code> for the photo.</p>
+          <p class="hint">Theme, colour, photo shape, sidebar placements and print/paper settings are saved as metadata in <code>resume.meta</code> (<code>theme</code>, <code>color</code>, <code>photoShape</code>, <code>sectionPlacements</code>, <code>print</code>) so importing a single resume JSON restores them. Core sections stay standard JSON Resume; sidebar layouts use <code>basics.image</code> for the photo.</p>
         </div>
 
         <div class="panel-block">
@@ -182,41 +182,7 @@
             <h2>Sections</h2>
           </div>
 
-          <label class="field">
-            <span>Add section</span>
-            <select id="addSectionSelect"></select>
-          </label>
-
-          <div id="customSectionFields" class="custom-section-fields" hidden>
-            <label class="field">
-              <span>Custom section name</span>
-              <input id="customSectionName" type="text" placeholder="e.g. Speaking, Patents, Volunteering highlights">
-            </label>
-            <label class="field">
-              <span>Content type</span>
-              <select id="customSectionType">
-                <option value="text">Freetext (summary-like)</option>
-                <option value="timeEntries">Time entries (work-like)</option>
-                <option value="education">Education entries</option>
-                <option value="projects">Project entries</option>
-                <option value="skills">Skills</option>
-                <option value="certificates">Certificates</option>
-                <option value="languages">Languages</option>
-                <option value="references">References</option>
-                <option value="awards">Awards</option>
-                <option value="publications">Publications</option>
-                <option value="interests">Interests</option>
-                <option value="volunteer">Volunteer entries</option>
-              </select>
-            </label>
-            <p class="hint">Custom sections are stored in <code>resume.custom.cvEditor</code> for portability (standard JSON Resume readers may ignore them).</p>
-          </div>
-
-          <div class="button-row">
-            <button id="btnAddSection" class="btn btn-small btn-primary" type="button">Add section</button>
-          </div>
-
-          <p class="hint">Drag section headers to reorder. Use the dropdown to add a built-in section, a custom-named section, or a manual page break.</p>
+          <p class="hint">Drag section headers to reorder, use the ↑/↓ buttons, or click the + button to add a section after the section currently in view.</p>
           <div id="sectionsEditor" class="sections-editor" aria-label="Resume sections"></div>
         </div>
       </aside>
@@ -243,6 +209,52 @@
       <span>Data stays in your browser's local storage. Nothing is uploaded.</span>
       <span class="muted">JSON Resume compatible · print CSS for PDF export</span>
     </footer>
+  </div>
+
+  <button id="btnOpenAddSection" class="btn btn-primary fab-add-section" type="button" aria-label="Add section" title="Add a section after the current view">+</button>
+
+  <div id="addSectionModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addSectionModalTitle">
+      <div class="modal-header">
+        <h2 id="addSectionModalTitle">Add section</h2>
+        <button id="btnCloseAddSection" class="btn btn-small btn-ghost modal-close" type="button" aria-label="Close add section dialog" title="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint" id="addSectionAnchorHint"></p>
+        <label class="field">
+          <span>Section type</span>
+          <select id="addSectionSelect"></select>
+        </label>
+        <div id="customSectionFields" class="custom-section-fields" hidden>
+          <label class="field">
+            <span>Custom section name</span>
+            <input id="customSectionName" type="text" placeholder="e.g. Speaking, Patents, Volunteering highlights">
+          </label>
+          <label class="field">
+            <span>Content type</span>
+            <select id="customSectionType">
+              <option value="text">Freetext (summary-like)</option>
+              <option value="timeEntries">Time entries (work-like)</option>
+              <option value="education">Education entries</option>
+              <option value="projects">Project entries</option>
+              <option value="skills">Skills</option>
+              <option value="certificates">Certificates</option>
+              <option value="languages">Languages</option>
+              <option value="references">References</option>
+              <option value="awards">Awards</option>
+              <option value="publications">Publications</option>
+              <option value="interests">Interests</option>
+              <option value="volunteer">Volunteer entries</option>
+            </select>
+          </label>
+          <p class="hint">Custom sections are stored in <code>resume.custom.cvEditor</code> for portability (standard JSON Resume readers may ignore them).</p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnCancelAddSection" class="btn" type="button">Cancel</button>
+        <button id="btnAddSection" class="btn btn-primary" type="button">Add section</button>
+      </div>
+    </div>
   </div>
 
   <script src="./app.js"></script>

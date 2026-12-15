@@ -35,6 +35,11 @@ themes/photo-shapes.css     round/square photo axis, loaded last
    `#variantTheme` select. Layouts with a different DOM structure (for example
    `swiss-grid.css`) also add a short branch in `buildPreviewHtml()`.
 
+Sidebar membership is metadata-driven: rail themes render sections tagged
+`sidebar` in `resume.meta.sectionPlacements` (falling back to per-theme
+defaults in `defaultSectionPlacement()`), in the order given by the single
+`sectionOrder`.
+
 Keep print behaviour in mind: section titles are `<thead>` elements that
 repeat on page breaks, sidebar/right-rail layouts become tables when printing,
 and the rail background is painted by a gradient using `--sidebar-bg` /

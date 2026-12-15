@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CV Editor DOM Test Harness</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; background: #f6f7f9; color: #222; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    #status { margin: 8px 0 12px; font-size: 14px; }
+    #log { white-space: pre-wrap; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #fff; border: 1px solid #ddd; padding: 12px; border-radius: 6px; max-height: 40vh; overflow: auto; }
+    .pass { color: #0a7a2f; }
+    .fail { color: #b00020; }
+    /* Keep iframe visible (not display:none) so layout/scrollIntoView work, but make it small */
+    #iframe-host { position: fixed; right: 8px; bottom: 8px; width: 1200px; height: 800px; border: 1px solid #bbb; background: #fff; transform: scale(0.35); transform-origin: bottom right; box-shadow: 0 2px 10px rgba(0,0,0,.15); z-index: 10; }
+    #iframe-host iframe { width: 1200px; height: 800px; border: 0; }
+  </style>
+</head>
+<body>
+  <h1>CV Editor DOM Test Harness</h1>
+  <div id="status">Starting…</div>
+  <div id="log"></div>
+  <div id="iframe-host"></div>
+  <script type="module" src="./tests.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "cveditor-playground",
+  "private": true,
+  "scripts": {
+    "test": "node tests/run-dom-tests.mjs"
+  }
+}

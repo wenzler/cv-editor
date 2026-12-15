@@ -478,7 +478,7 @@ a.pv-item-subtitle:hover { text-decoration: underline; }
   body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .app { height: auto !important; min-height: 0 !important; display: block; }
 
-  .topbar, .editor-panel, .footer, .preview-toolbar, .page-guides, .print-hint { display: none !important; }
+  .topbar, .editor-panel, .footer, .preview-toolbar, .page-guides, .print-hint, .fab-add-section, .modal-backdrop { display: none !important; }
   .workspace { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; overflow: visible !important; }
   .preview-panel { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; position: static !important; max-height: none !important; overflow: visible !important; }
   .preview-page-wrap { max-width: none !important; }
@@ -497,7 +497,8 @@ a.pv-item-subtitle:hover { text-decoration: underline; }
   .pv-section-head { display: table-header-group !important; }
   .pv-section-title { break-after: avoid-page; page-break-after: avoid; }
   .pv-summary, .pv-item-summary, .pv-highlights li { orphans: 3; widows: 3; hyphens: auto; }
-  .pv-page-break { break-before: page; page-break-before: always; height: 0; border: 0; margin: 0; }
+  .pv-page-break { display: none !important; }
+  .pv-break-before { break-before: page !important; page-break-before: always !important; }
 
   /* Sidebar / right-rail themes: use a real table so the rail stays beside the
      content across page breaks and its background actually prints. */
@@ -591,3 +592,63 @@ a.pv-item-subtitle:hover { text-decoration: underline; }
 
 /* Make section title repetition-friendly if browsers support it (limited) */
 .pv-section-title { break-inside: avoid; }
+
+
+/* ===== Add section FAB + modal ===== */
+.fab-add-section {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  padding: 0;
+  border-radius: 999px;
+  justify-content: center;
+  font-size: 1.8rem;
+  line-height: 1;
+  z-index: 250;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, .35);
+}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, .45);
+}
+.modal-backdrop[hidden] { display: none !important; }
+.modal {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #d9dde3;
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, .25);
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 1rem 1.1rem .75rem;
+  border-bottom: 1px solid #e7e9ee;
+}
+.modal-header h2 { margin: 0; font-size: 1.05rem; }
+.modal-close { font-size: 1.1rem; line-height: 1; }
+.modal-body { padding: 1rem 1.1rem .5rem; }
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: .5rem;
+  padding: .75rem 1.1rem 1rem;
+  border-top: 1px solid #e7e9ee;
+}
+.modal-body .custom-section-fields { margin-top: .25rem; }
+
+/* Collapse section bodies while dragging a section so many headers fit on screen. */
+.sections-editor.section-dragging .section-card .section-body { display: none; }
+.sections-editor.section-dragging .section-card .section-header { border-bottom: 0; }
+.sections-editor.section-dragging .section-card.dragging { opacity: .55; }

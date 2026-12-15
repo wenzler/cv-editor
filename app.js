@@ -27,6 +27,36 @@
   const $ = (id) => document.getElementById(id);
   const clone = (v) => structuredClone(v);
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+  // Drag-and-drop auto-scroll: native browser edge scrolling is very slow, so
+  // scroll the editor panel ourselves while the pointer is near its edges.
+  let dragScrollActive = false;
+  let dragPointerY = 0;
+  let dragScrollRaf = 0;
+  function dragAutoScrollTick() {
+    if (!dragScrollActive) return;
+    const panel = document.querySelector('.editor-panel');
+    if (panel) {
+      const rect = panel.getBoundingClientRect();
+      const edge = 80;
+      let delta = 0;
+      if (dragPointerY < rect.top + edge) delta = -Math.ceil((rect.top + edge - dragPointerY) / 4);
+      else if (dragPointerY > rect.bottom - edge) delta = Math.ceil((dragPointerY - (rect.bottom - edge)) / 4);
+      if (delta) panel.scrollTop += Math.max(-28, Math.min(28, delta));
+    }
+    dragScrollRaf = requestAnimationFrame(dragAutoScrollTick);
+  }
+  function startDragAutoScroll() {
+    if (dragScrollActive) return;
+    dragScrollActive = true;
+    dragScrollRaf = requestAnimationFrame(dragAutoScrollTick);
+  }
+  function stopDragAutoScroll() {
+    dragScrollActive = false;
+    if (dragScrollRaf) cancelAnimationFrame(dragScrollRaf);
+    dragScrollRaf = 0;
+    document.getElementById('sectionsEditor')?.classList.remove('section-dragging');
+  }
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   const emptyToUndef = (s) => (s && String(s).trim() ? String(s) : '');
   const nonEmpty = (s) => String(s || '').trim();
@@ -164,6 +194,7 @@
         { key: 'startDate', label: 'Start date', type: 'text', placeholder: 'YYYY-MM' },
         { key: 'endDate', label: 'End date', type: 'text', placeholder: 'YYYY-MM' },
         { key: 'score', label: 'Score / GPA', type: 'text' },
+        { key: 'summary', label: 'Summary / notes', type: 'textarea', placeholder: 'Thesis topic, honours, comments or other context...' },
         { key: 'courses', label: 'Courses', type: 'stringList', placeholder: 'Course name...' },
       ]
     },
@@ -189,8 +220,11 @@
       itemFields: [
         { key: 'name', label: 'Name', type: 'text' },
         { key: 'date', label: 'Date', type: 'text', placeholder: 'YYYY-MM-DD' },
+        { key: 'expiryDate', label: 'Expiry date', type: 'text', placeholder: 'YYYY-MM-DD (optional)' },
         { key: 'issuer', label: 'Issuer', type: 'text' },
+        { key: 'credentialId', label: 'Credential ID / number', type: 'text', placeholder: 'e.g. licence or certification ID' },
         { key: 'url', label: 'URL', type: 'text', placeholder: 'https://...' },
+        { key: 'summary', label: 'Summary / notes', type: 'textarea', placeholder: 'What the certificate covers or other notes...' },
       ]
     },
     {
@@ -444,19 +478,122 @@
     return out;
   }
 
+  const COLOR_IDS = ['blue', 'slate', 'mono', 'green', 'burgundy'];
+  const RAIL_THEMES = new Set([...SIDEBAR_THEMES, 'kendall', 'swiss-grid']);
+  const SWISS_SIDEBAR_TYPES = ['languages', 'skills', 'interests'];
+  const SIDEBAR_DEFAULT_KEYS = ['skills', 'languages', 'interests', 'certificates', 'awards', 'references'];
+
+  function normalizeThemeId(theme) {
+    if (typeof theme !== 'string') return '';
+    const id = theme.trim().replace(/^jsonresume-theme-/, '');
+    return THEME_IDS.includes(id) ? id : '';
+  }
+
+  function normalizeColor(color) {
+    return COLOR_IDS.includes(color) ? color : '';
+  }
+
+  function normalizePhotoShape(shape) {
+    return shape === 'square' || shape === 'round' ? shape : '';
+  }
+
+  // Layout placement is metadata on the resume: theme defaults apply unless
+  // resume.meta.sectionPlacements explicitly tags a section as main/sidebar.
+  function defaultSectionPlacement(v, key) {
+    const theme = v?.theme || 'classic';
+    if (theme === 'swiss-grid') {
+      if (SWISS_SIDEBAR_TYPES.includes(key)) return 'sidebar';
+      if (key.startsWith('cs:')) {
+        const cs = getCustomSectionByKey(v, key);
+        if (cs && SWISS_SIDEBAR_TYPES.includes(cs.contentType)) return 'sidebar';
+      }
+      return 'main';
+    }
+    if (SIDEBAR_THEMES.includes(theme)) {
+      if (SIDEBAR_DEFAULT_KEYS.includes(key)) return 'sidebar';
+      if (theme === 'executive-slate' && key === 'education') return 'sidebar';
+      return 'main';
+    }
+    if (theme === 'kendall') {
+      return SIDEBAR_DEFAULT_KEYS.includes(key) ? 'sidebar' : 'main';
+    }
+    return 'main';
+  }
+
+  function getSectionPlacement(v, key) {
+    const placements = v?.resume?.meta?.sectionPlacements;
+    if (isObj(placements) && (placements[key] === 'sidebar' || placements[key] === 'main')) {
+      return placements[key];
+    }
+    return defaultSectionPlacement(v, key);
+  }
+
+  function setSectionPlacement(v, key, placement) {
+    v.resume = isObj(v.resume) ? v.resume : {};
+    v.resume.meta = isObj(v.resume.meta) ? v.resume.meta : {};
+    if (!isObj(v.resume.meta.sectionPlacements)) v.resume.meta.sectionPlacements = {};
+    v.resume.meta.sectionPlacements[key] = placement === 'sidebar' ? 'sidebar' : 'main';
+  }
+
+  // Layout/theme/print choices travel inside resume.meta so a single resume.json
+  // can restore the presentation as well as the resume data.
+  function syncResumeMetaFields(v) {
+    if (!v || !isObj(v.resume)) return;
+    v.resume.meta = isObj(v.resume.meta) ? v.resume.meta : {};
+    const meta = v.resume.meta;
+    meta.theme = THEME_IDS.includes(v.theme) ? v.theme : 'classic';
+    meta.color = COLOR_IDS.includes(v.color) ? v.color : 'blue';
+    meta.photoShape = normalizePhotoShape(v.photoShape) || 'round';
+    if (isObj(db?.settings)) {
+      meta.print = {
+        paper: db.settings.paperSize === 'letter' ? 'letter' : 'a4',
+        marginMm: Number.isFinite(Number(db.settings.printMarginMm)) ? Math.max(0, Number(db.settings.printMarginMm)) : 14,
+        pageBreakLines: Number.isFinite(Number(db.settings.pageBreakLines)) ? Number(db.settings.pageBreakLines) : 0
+      };
+    }
+  }
+
   function normalizeVariant(v, fallbackName) {
     const base = defaultVariant();
     const src = isObj(v) ? v : {};
     const resume = normalizeResume(src.resume || (src.basics || src.work || src.education ? src : base.resume));
-    const orderRaw = Array.isArray(src.sectionOrder) && src.sectionOrder.length ? src.sectionOrder : [...SECTION_ORDER_DEFAULT];
+    resume.meta = isObj(resume.meta) ? resume.meta : {};
+    const resumeCustom = isObj(resume.custom?.cvEditor) ? resume.custom.cvEditor : null;
+
+    const theme = normalizeThemeId(src.theme) || normalizeThemeId(resume.meta.theme) || 'classic';
+    const color = normalizeColor(src.color) || normalizeColor(resume.meta.color) || 'blue';
+    const photoShape = normalizePhotoShape(src.photoShape) || normalizePhotoShape(resume.meta.photoShape) || 'round';
+
+    // Placements: new home is resume.meta.sectionPlacements. Migrate the old
+    // variant-only layout.swissGrid.railKeys metadata when present.
+    if (!isObj(resume.meta.sectionPlacements)) resume.meta.sectionPlacements = {};
+    const oldRailKeys = isObj(src.layout?.swissGrid) && Array.isArray(src.layout.swissGrid.railKeys)
+      ? src.layout.swissGrid.railKeys : null;
+    if (oldRailKeys && Object.keys(resume.meta.sectionPlacements).length === 0) {
+      for (const key of SWISS_SIDEBAR_TYPES) {
+        resume.meta.sectionPlacements[key] = oldRailKeys.includes(key) ? 'sidebar' : 'main';
+      }
+    }
+    for (const [key, val] of Object.entries(resume.meta.sectionPlacements)) {
+      if (val !== 'main' && val !== 'sidebar') delete resume.meta.sectionPlacements[key];
+    }
+
+    const orderRaw = (Array.isArray(src.sectionOrder) && src.sectionOrder.length)
+      ? src.sectionOrder
+      : ((Array.isArray(resumeCustom?.sectionOrder) && resumeCustom.sectionOrder.length)
+        ? resumeCustom.sectionOrder
+        : [...SECTION_ORDER_DEFAULT]);
     // keep known section keys and custom section ids (cs:...)
     const order = [];
     for (const k of orderRaw) {
       if (SECTION_BY_KEY[k] || (typeof k === 'string' && k.startsWith('cs:'))) order.push(k);
     }
     for (const k of SECTION_ORDER_DEFAULT) if (!order.includes(k)) order.push(k);
-    const visibleSections = isObj(src.visibleSections) ? { ...src.visibleSections } : {};
-    if (!isObj(src.visibleSections)) {
+
+    const visibleSource = isObj(src.visibleSections) ? src.visibleSections
+      : (isObj(resumeCustom?.visibleSections) ? resumeCustom.visibleSections : null);
+    const visibleSections = visibleSource ? { ...visibleSource } : {};
+    if (!visibleSource) {
       for (const key of SECTION_ORDER_DEFAULT) {
         if (key === 'meta') { visibleSections[key] = false; continue; }
         visibleSections[key] = hasValue(resume[key]) || ['basics','work','education','skills'].includes(key);
@@ -467,7 +604,6 @@
       }
     }
     // load custom sections from variant or from resume.custom.cvEditor (portable in the resume JSON)
-    const resumeCustom = isObj(resume.custom?.cvEditor) ? resume.custom.cvEditor : null;
     const rawCustom = Array.isArray(src.customSections) ? src.customSections
       : (Array.isArray(resumeCustom?.customSections) ? resumeCustom.customSections : []);
     const customSections = rawCustom.filter(isObj).map(cs => ({
@@ -483,20 +619,18 @@
       if (!order.includes(k)) order.push(k);
       if (visibleSections[k] === undefined) visibleSections[k] = cs.visible !== false;
     }
-    resume.meta = isObj(resume.meta) ? resume.meta : {};
-    if (!resume.meta.language) resume.meta.language = (typeof src.language === 'string' ? src.language : 'en');
+    resume.meta.language = resume.meta.language || (typeof src.language === 'string' ? src.language : 'en');
     if (!resume.meta.lastModified) resume.meta.lastModified = new Date().toISOString().slice(0,19);
-    const layout = isObj(src.layout) ? clone(src.layout) : {};
-    if (!isObj(layout.swissGrid)) layout.swissGrid = {};
-    if (!Array.isArray(layout.swissGrid.railKeys)) layout.swissGrid.railKeys = ['languages','skills','interests'];
+    resume.meta.theme = theme;
+    resume.meta.color = color;
+    resume.meta.photoShape = photoShape;
     return {
       id: typeof src.id === 'string' ? src.id : uid(),
       target: typeof src.target === 'string' ? src.target : (fallbackName || 'Imported CV'),
       language: typeof src.language === 'string' ? src.language : (resume.meta?.language || 'en'),
-      theme: THEME_IDS.includes(src.theme) ? src.theme : 'classic',
-      color: ['blue','slate','mono','green','burgundy'].includes(src.color) ? src.color : 'blue',
-      photoShape: src.photoShape === 'square' ? 'square' : 'round',
-      layout,
+      theme,
+      color,
+      photoShape,
       sectionOrder: order,
       visibleSections,
       customSections,
@@ -506,14 +640,14 @@
 
   function buildRenderDb(input) {
     const resume = isObj(input.resume) ? input.resume : input;
-    const metaTheme = typeof resume?.meta?.theme === 'string' ? resume.meta.theme.replace(/^jsonresume-theme-/, '') : '';
     const variant = normalizeVariant({
       id: 'render-variant',
       target: input.target || resume?.basics?.label || 'Rendered CV',
       language: input.language || resume?.meta?.language || 'en',
-      theme: input.theme || metaTheme,
+      theme: input.theme,
       color: input.color,
       photoShape: input.photoShape,
+      layout: input.layout,
       sectionOrder: input.sectionOrder,
       visibleSections: input.visibleSections,
       customSections: input.customSections,
@@ -588,6 +722,8 @@
   function persistNow() {
     // Headless PDF rendering must never read or write the user's localStorage.
     if (IS_RENDER_MODE) return;
+    const v = activeVariant();
+    if (v) syncResumeMetaFields(v);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     const s = $('saveStatus');
     if (s) {
@@ -602,6 +738,7 @@
     s.classList.add('saving');
     const v = activeVariant();
     touchMeta(v, { bumpVersion });
+    syncResumeMetaFields(v);
     syncCustomStore(v);
     // keep top meta inputs in sync if present
     if ($('metaLastModified')) $('metaLastModified').value = v.resume.meta?.lastModified || '';
@@ -642,6 +779,7 @@
   function exportActiveResume() {
     const v = activeVariant();
     touchMeta(v, { bumpVersion: false });
+    syncResumeMetaFields(v);
     syncCustomStore(v);
     const resume = clone(v.resume);
     resume.meta = isObj(resume.meta) ? resume.meta : {};
@@ -651,6 +789,7 @@
   }
 
   function exportDb() {
+    for (const variant of db.variants) syncResumeMetaFields(variant);
     downloadJson('cv-database.json', db);
   }
 
@@ -672,11 +811,18 @@
       // Full DB import
       const variants = parsed.variants.map((v, i) => normalizeVariant(v, `CV ${i + 1}`));
       if (!variants.length) { alert('Database file contains no variants.'); return; }
+      const incoming = isObj(parsed.settings) ? parsed.settings : {};
       db = {
         format: 'cv-editor-db',
         version: 1,
         activeId: variants.some(v => v.id === parsed.activeId) ? parsed.activeId : variants[0].id,
-        variants
+        variants,
+        settings: {
+          paperSize: incoming.paperSize === 'letter' ? 'letter' : 'a4',
+          showPageBreaks: incoming.showPageBreaks !== false,
+          printMarginMm: Number.isFinite(Number(incoming.printMarginMm)) ? Math.max(0, Number(incoming.printMarginMm)) : 14,
+          pageBreakLines: Number.isFinite(Number(incoming.pageBreakLines)) ? Number(incoming.pageBreakLines) : 0
+        }
       };
       persistNow();
       renderAll();
@@ -688,11 +834,20 @@
       const v = normalizeVariant({
         resume: parsed,
         target: parsed.basics?.label ? `${parsed.basics.label} (imported)` : 'Imported CV',
-        language: parsed.meta?.language || 'en',
-        theme: 'classic'
+        language: parsed.meta?.language || 'en'
       });
-      // show sections with content
-      for (const key of SECTION_ORDER_DEFAULT) v.visibleSections[key] = hasValue(v.resume[key]) || ['basics','work','education','skills'].includes(key);
+      // Restore print/paper settings carried in meta.print when present.
+      const printMeta = isObj(parsed.meta?.print) ? parsed.meta.print : null;
+      if (printMeta) {
+        db.settings = isObj(db.settings) ? db.settings : {};
+        if (printMeta.paper === 'letter' || printMeta.paper === 'a4') db.settings.paperSize = printMeta.paper;
+        if (Number.isFinite(Number(printMeta.marginMm))) db.settings.printMarginMm = Math.max(0, Number(printMeta.marginMm));
+        if (Number.isFinite(Number(printMeta.pageBreakLines))) db.settings.pageBreakLines = Number(printMeta.pageBreakLines);
+      }
+      // show sections with content unless the imported resume carries explicit visibility
+      if (!isObj(parsed.custom?.cvEditor?.visibleSections)) {
+        for (const key of SECTION_ORDER_DEFAULT) v.visibleSections[key] = hasValue(v.resume[key]) || ['basics','work','education','skills'].includes(key);
+      }
       db.variants.push(v);
       db.activeId = v.id;
       persistNow();
@@ -851,6 +1006,7 @@
   function renderEditor() {
     const v = activeVariant();
     const container = $('sectionsEditor');
+    container.classList.remove('section-dragging');
     container.innerHTML = '';
 
     for (const key of v.sectionOrder) {
@@ -900,11 +1056,17 @@
     card.dataset.section = key;
     card.draggable = true;
 
-    card.addEventListener('dragstart', (e) => { card.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', key); });
-    card.addEventListener('dragend', () => card.classList.remove('dragging'));
+    card.addEventListener('dragstart', (e) => {
+      card.classList.add('dragging');
+      startDragAutoScroll();
+      document.getElementById('sectionsEditor')?.classList.add('section-dragging');
+      e.dataTransfer.effectAllowed='move';
+      e.dataTransfer.setData('text/plain', key);
+    });
+    card.addEventListener('dragend', () => { card.classList.remove('dragging'); stopDragAutoScroll(); });
     card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drag-over'); });
     card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
-    card.addEventListener('drop', (e) => { e.preventDefault(); card.classList.remove('drag-over'); const fromKey=e.dataTransfer.getData('text/plain'); if(!fromKey||fromKey===key) return; reorderSection(fromKey, key); });
+    card.addEventListener('drop', (e) => { e.preventDefault(); card.classList.remove('drag-over'); stopDragAutoScroll(); const fromKey=e.dataTransfer.getData('text/plain'); if(!fromKey||fromKey===key) return; reorderSection(fromKey, key); });
 
     const header = document.createElement('div');
     header.className = 'section-header';
@@ -922,7 +1084,11 @@
     const actions = header.querySelector('.section-actions');
     actions.append(
       iconBtn('↑', 'Move section up', () => moveSection(key, -1)),
-      iconBtn('↓', 'Move section down', () => moveSection(key, 1)),
+      iconBtn('↓', 'Move section down', () => moveSection(key, 1))
+    );
+    const placementBtn = makePlacementButton(v, key);
+    if (placementBtn) actions.append(placementBtn);
+    actions.append(
       iconBtn('Rename', 'Rename section', () => {
         const name = prompt('Section name', cs.name || 'Custom section');
         if (name == null) return;
@@ -984,11 +1150,13 @@
     list.className = 'entry-list';
     wrap.appendChild(list);
 
-    function emit() {
+    function emit(followIdx, { focus = false } = {}) {
       cs.items = [...items];
       syncCustomStore(v);
       persistAndRenderPreview();
+      persistNow();
       rerender();
+      followEntryCard(list, followIdx, 'cs:' + cs.id, { focus });
     }
 
     function rerender() {
@@ -1002,10 +1170,10 @@
         h4.textContent = entryTitle(def, item, idx);
         const controls = document.createElement('div');
         controls.className = 'entry-controls';
-        const up = iconBtn('↑', 'Move up', () => { if (idx===0) return; [items[idx-1],items[idx]]=[items[idx],items[idx-1]]; emit(); });
-        const down = iconBtn('↓', 'Move down', () => { if (idx>=items.length-1) return; [items[idx+1],items[idx]]=[items[idx],items[idx+1]]; emit(); });
-        const dup = iconBtn('Duplicate', 'Duplicate entry', () => { items.splice(idx+1,0,clone(item)); emit(); }, 'btn btn-small');
-        const remove = iconBtn('Remove', 'Remove entry', () => { items.splice(idx,1); emit(); }, 'btn btn-small btn-alert');
+        const up = iconBtn('↑', 'Move up', () => { if (idx===0) return; [items[idx-1],items[idx]]=[items[idx],items[idx-1]]; emit(idx - 1); });
+        const down = iconBtn('↓', 'Move down', () => { if (idx>=items.length-1) return; [items[idx+1],items[idx]]=[items[idx],items[idx+1]]; emit(idx + 1); });
+        const dup = iconBtn('Duplicate', 'Duplicate entry', () => { items.splice(idx+1,0,clone(item)); emit(idx + 1); }, 'btn btn-small');
+        const remove = iconBtn('Remove', 'Remove entry', () => { items.splice(idx,1); emit(Math.min(idx, items.length - 1)); }, 'btn btn-small btn-alert');
         controls.append(up,down,dup,remove);
         header.append(h4, controls);
         card.appendChild(header);
@@ -1028,19 +1196,7 @@
 
     addBtn.addEventListener('click', () => {
       items.push({});
-      emit();
-      const cards = list.querySelectorAll('.entry-card');
-      const last = cards[cards.length - 1];
-      if (last) {
-        last.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        const firstInput = last.querySelector('input, textarea, select');
-        if (firstInput) firstInput.focus({ preventScroll: true });
-        last.classList.add('just-added');
-        setTimeout(() => last.classList.remove('just-added'), 900);
-      }
-      lastSyncedSection = '';
-      previewUserScrolledAt = 0;
-      syncPreviewToSection('cs:' + cs.id, 'smooth');
+      emit(items.length - 1, { focus: true });
     });
 
     rerender();
@@ -1055,15 +1211,18 @@
     // drag & drop for sections
     card.addEventListener('dragstart', (e) => {
       card.classList.add('dragging');
+      startDragAutoScroll();
+      document.getElementById('sectionsEditor')?.classList.add('section-dragging');
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', def.key);
     });
-    card.addEventListener('dragend', () => card.classList.remove('dragging'));
+    card.addEventListener('dragend', () => { card.classList.remove('dragging'); stopDragAutoScroll(); });
     card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drag-over'); });
     card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
     card.addEventListener('drop', (e) => {
       e.preventDefault();
       card.classList.remove('drag-over');
+      stopDragAutoScroll();
       const fromKey = e.dataTransfer.getData('text/plain');
       if (!fromKey || fromKey === def.key) return;
       reorderSection(fromKey, def.key);
@@ -1101,15 +1260,8 @@
     hideBtn.textContent = 'Remove';
 
     actions.append(upBtn, downBtn);
-    const cs = def.key.startsWith('cs:') ? getCustomSectionByKey(v, def.key) : null;
-    const railEligible = ['languages','skills','interests'].includes(def.key) || (cs && ['languages','skills','interests'].includes(cs.contentType));
-    if (v.theme === 'swiss-grid' && railEligible) {
-      const railKeys = (isObj(v.layout?.swissGrid) && Array.isArray(v.layout.swissGrid.railKeys)) ? v.layout.swissGrid.railKeys : ['languages','skills','interests'];
-      const inRail = railKeys.includes(def.key);
-      const railBtn = iconBtn(inRail ? 'Main' : 'Sidebar', 'Place this section in the Swiss Grid sidebar or main column', () => toggleSwissRailSection(def.key), 'btn btn-small btn-ghost');
-      railBtn.textContent = inRail ? 'Main' : 'Sidebar';
-      actions.append(railBtn);
-    }
+    const placementBtn = makePlacementButton(v, def.key);
+    if (placementBtn) actions.append(placementBtn);
     actions.append(hideBtn);
 
     header.append(handle, titleWrap, actions);
@@ -1146,6 +1298,24 @@
     return card;
   }
 
+  function makePlacementButton(v, key) {
+    if (!RAIL_THEMES.has(v.theme) || key === 'basics' || key === 'meta') return null;
+    if (key.startsWith('cs:')) {
+      const cs = getCustomSectionByKey(v, key);
+      if (cs && cs.contentType === 'pageBreak') return null;
+    }
+    const inSidebar = getSectionPlacement(v, key) === 'sidebar';
+    const btn = iconBtn(
+      inSidebar ? 'Main' : 'Sidebar',
+      inSidebar ? 'Move this section to the main column' : 'Move this section to the sidebar',
+      () => toggleSectionPlacement(key),
+      'btn btn-small btn-ghost'
+    );
+    btn.classList.add('section-placement-btn');
+    btn.dataset.action = 'placement';
+    return btn;
+  }
+
   function iconBtn(label, title, onClick, className = 'btn btn-small btn-ghost') {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1158,41 +1328,16 @@
 
   function moveSection(key, dir) {
     const v = activeVariant();
-    // Swiss Grid rail placement/order is metadata-driven (layout.swissGrid.railKeys).
-    if (v.theme === 'swiss-grid' && isObj(v.layout?.swissGrid) && Array.isArray(v.layout.swissGrid.railKeys)) {
-      const railKeys = v.layout.swissGrid.railKeys;
-      const ri = railKeys.indexOf(key);
-      if (ri >= 0) {
-        const rj = ri + dir;
-        if (rj < 0 || rj >= railKeys.length) return;
-        [railKeys[ri], railKeys[rj]] = [railKeys[rj], railKeys[ri]];
-        persistNow();
-        renderAll();
-        return;
-      }
-    }
     const visibleKeys = v.sectionOrder.filter(k => v.visibleSections[k]);
     const idx = visibleKeys.indexOf(key);
     const targetIdx = idx + dir;
     if (idx < 0 || targetIdx < 0 || targetIdx >= visibleKeys.length) return;
-    reorderSection(key, visibleKeys[targetIdx]);
+    const targetKey = visibleKeys[targetIdx];
+    reorderSection(key, targetKey);
   }
 
   function reorderSection(fromKey, toKey) {
     const v = activeVariant();
-    // Keep Swiss rail reorder independent from main column order.
-    if (v.theme === 'swiss-grid' && isObj(v.layout?.swissGrid) && Array.isArray(v.layout.swissGrid.railKeys)) {
-      const railKeys = v.layout.swissGrid.railKeys;
-      const fromRail = railKeys.indexOf(fromKey);
-      const toRail = railKeys.indexOf(toKey);
-      if (fromRail >= 0 && toRail >= 0) {
-        railKeys.splice(fromRail, 1);
-        railKeys.splice(toRail, 0, fromKey);
-        persistNow();
-        renderAll();
-        return;
-      }
-    }
     const order = [...v.sectionOrder];
     const from = order.indexOf(fromKey);
     const to = order.indexOf(toKey);
@@ -1202,8 +1347,9 @@
     v.sectionOrder = order;
     syncCustomStore(v);
     persistNow();
-    renderEditor();
-    renderPreview();
+    renderAll();
+    // Follow the moved section so its new position stays in view.
+    followSectionInEditor(fromKey, { highlight: true });
   }
 
   function toggleSectionVisible(key, visible) {
@@ -1222,17 +1368,29 @@
     renderAll();
   }
 
-  function toggleSwissRailSection(key) {
+  function toggleSectionPlacement(key) {
     const v = activeVariant();
     if (!v) return;
-    v.layout = isObj(v.layout) ? v.layout : {};
-    if (!isObj(v.layout.swissGrid)) v.layout.swissGrid = {};
-    const keys = Array.isArray(v.layout.swissGrid.railKeys) ? v.layout.swissGrid.railKeys.slice() : ['languages','skills','interests'];
-    const idx = keys.indexOf(key);
-    if (idx >= 0) keys.splice(idx, 1); else keys.push(key);
-    v.layout.swissGrid.railKeys = keys;
+    const next = getSectionPlacement(v, key) === 'sidebar' ? 'main' : 'sidebar';
+    setSectionPlacement(v, key, next);
     persistNow();
     renderAll();
+    followSectionInEditor(key, { highlight: true });
+  }
+
+  function followSectionInEditor(key, { highlight = false, behavior = 'smooth' } = {}) {
+    requestAnimationFrame(() => {
+      const el = document.querySelector(`.section-card[data-section="${CSS.escape(key)}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior, block: 'nearest' });
+      if (highlight) {
+        el.style.boxShadow = '0 0 0 3px #bfdbfe';
+        setTimeout(() => { el.style.boxShadow = ''; }, 900);
+      }
+      lastSyncedSection = '';
+      previewUserScrolledAt = 0;
+      syncPreviewToSection(key, behavior);
+    });
   }
 
   function renderObjectFields(fields, obj, onChange, pathPrefix) {
@@ -1442,10 +1600,12 @@
     list.className = 'entry-list';
     wrap.appendChild(list);
 
-    function emit() {
+    function emit(followIdx, { focus = false } = {}) {
       v.resume[def.key] = [...items];
       persistAndRenderPreview();
+      persistNow();
       rerender();
+      followEntryCard(list, followIdx, def.key, { focus });
     }
 
     function rerender() {
@@ -1455,6 +1615,7 @@
         card.className = 'entry-card';
         card.draggable = true;
         card.dataset.index = String(idx);
+        card.dataset.entrySection = def.key;
 
         card.addEventListener('dragstart', (e) => {
           e.stopPropagation();
@@ -1462,20 +1623,22 @@
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/entry-index', String(idx));
           e.dataTransfer.setData('text/entry-section', def.key);
+          startDragAutoScroll();
         });
-        card.addEventListener('dragend', () => card.classList.remove('dragging'));
+        card.addEventListener('dragend', () => { card.classList.remove('dragging'); stopDragAutoScroll(); });
         card.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); card.classList.add('drag-over'); });
         card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
         card.addEventListener('drop', (e) => {
           e.preventDefault();
           e.stopPropagation();
           card.classList.remove('drag-over');
+          stopDragAutoScroll();
           const fromSection = e.dataTransfer.getData('text/entry-section');
           const fromIdx = Number(e.dataTransfer.getData('text/entry-index'));
           if (fromSection !== def.key || Number.isNaN(fromIdx) || fromIdx === idx) return;
           const [moved] = items.splice(fromIdx, 1);
           items.splice(idx, 0, moved);
-          emit();
+          emit(idx);
         });
 
         const header = document.createElement('div');
@@ -1485,10 +1648,10 @@
         const controls = document.createElement('div');
         controls.className = 'entry-controls';
 
-        const up = iconBtn('↑', 'Move up', () => { if (idx === 0) return; [items[idx-1], items[idx]] = [items[idx], items[idx-1]]; emit(); });
-        const down = iconBtn('↓', 'Move down', () => { if (idx >= items.length-1) return; [items[idx+1], items[idx]] = [items[idx], items[idx+1]]; emit(); });
-        const dup = iconBtn('Duplicate', 'Duplicate entry', () => { items.splice(idx + 1, 0, clone(item)); emit(); }, 'btn btn-small');
-        const remove = iconBtn('Remove', 'Remove entry', () => { items.splice(idx, 1); emit(); }, 'btn btn-small btn-alert');
+        const up = iconBtn('↑', 'Move up', () => { if (idx === 0) return; [items[idx-1], items[idx]] = [items[idx], items[idx-1]]; emit(idx - 1); });
+        const down = iconBtn('↓', 'Move down', () => { if (idx >= items.length-1) return; [items[idx+1], items[idx]] = [items[idx], items[idx+1]]; emit(idx + 1); });
+        const dup = iconBtn('Duplicate', 'Duplicate entry', () => { items.splice(idx + 1, 0, clone(item)); emit(idx + 1); }, 'btn btn-small');
+        const remove = iconBtn('Remove', 'Remove entry', () => { items.splice(idx, 1); emit(Math.min(idx, items.length - 1)); }, 'btn btn-small btn-alert');
         controls.append(up, down, dup, remove);
         header.append(h4, controls);
         card.appendChild(header);
@@ -1517,25 +1680,27 @@
 
     addBtn.addEventListener('click', () => {
       items.push({});
-      emit();
-      // Jump to the newly added entry and focus its first field.
-      const cards = list.querySelectorAll('.entry-card');
-      const last = cards[cards.length - 1];
-      if (last) {
-        last.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        const firstInput = last.querySelector('input, textarea, select');
-        if (firstInput) firstInput.focus({ preventScroll: true });
-        last.classList.add('just-added');
-        setTimeout(() => last.classList.remove('just-added'), 900);
-      }
-      // Ensure preview follows the section where the entry was added.
-      lastSyncedSection = '';
-      previewUserScrolledAt = 0;
-      syncPreviewToSection(def.key, 'smooth');
+      emit(items.length - 1, { focus: true });
     });
 
     rerender();
     return wrap;
+  }
+
+  function followEntryCard(list, index, sectionKey, { focus = false } = {}) {
+    if (!list || !Number.isInteger(index) || index < 0) return;
+    const card = list.querySelectorAll('.entry-card')[index];
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (focus) {
+      const firstInput = card.querySelector('input, textarea, select');
+      if (firstInput) firstInput.focus({ preventScroll: true });
+    }
+    card.classList.add('just-added');
+    setTimeout(() => card.classList.remove('just-added'), 900);
+    lastSyncedSection = '';
+    previewUserScrolledAt = 0;
+    syncPreviewToSection(sectionKey, 'smooth');
   }
 
   function entryTitle(def, item, idx) {
@@ -1564,8 +1729,23 @@
     meta.textContent = [v.target || 'Untitled', lang, paper].filter(Boolean).join(' · ');
 
     preview.innerHTML = buildPreviewHtml(v, resume);
+    applyManualPageBreaks(preview);
     applyPrintSettings();
     renderPageGuides();
+  }
+
+  // Manual page breaks are markers on screen; in print the break is applied to
+  // the following content block so Chrome always starts that block on a fresh
+  // page regardless of how full the previous page is.
+  function applyManualPageBreaks(preview) {
+    if (!preview) return;
+    for (const br of [...preview.querySelectorAll('.pv-page-break')]) {
+      br.classList.remove('pv-page-break-end');
+      let next = br.nextElementSibling;
+      while (next && next.classList.contains('pv-page-break')) next = next.nextElementSibling;
+      if (next) next.classList.add('pv-break-before');
+      else br.classList.add('pv-page-break-end');
+    }
   }
 
   function buildPreviewHtml(v, resume) {
@@ -1639,19 +1819,10 @@
     // side sections) + main column with two-column timeline entries. Mirrors the
     // pdfmake layout: section-title rules and a dot/line between entry columns.
     if (v.theme === 'swiss-grid') {
-      const sideTypes = ['languages', 'skills', 'interests'];
-      const isSideKey = (key) => {
-        if (sideTypes.includes(key)) return true;
-        if (!key.startsWith('cs:')) return false;
-        const cs = getCustomSectionByKey(v, key);
-        return !!cs && sideTypes.includes(cs.contentType);
-      };
-      const configuredRail = Array.isArray(v.layout?.swissGrid?.railKeys) ? v.layout.swissGrid.railKeys : null;
-      // railKeys controls both membership and order for the Swiss rail; this keeps
-      // rail placement stable (meta/layout) instead of following main-column order.
-      const sideKeys = configuredRail
-        ? configuredRail.filter(key => isSideKey(key) && (v.visibleSections?.[key] !== false) && (SECTION_BY_KEY[key] || key.startsWith('cs:')))
-        : visibleSectionKeys.filter(isSideKey);
+      // Sidebar membership/order is derived from the single sectionOrder plus
+      // meta.sectionPlacements tags, so reordering sections is never disconnected
+      // from what the editor shows.
+      const sideKeys = visibleSectionKeys.filter(key => getSectionPlacement(v, key) === 'sidebar');
       const sideSet = new Set(sideKeys);
       const mainKeys = visibleSectionKeys.filter(key => !sideSet.has(key));
 
@@ -1725,11 +1896,9 @@
 
     // Sidebar layout: photo/contact/skills/languages/interests in left rail, rest in main column.
     if (SIDEBAR_THEMES.includes(v.theme)) {
-      const sideKeys = ['skills', 'languages', 'interests', 'certificates', 'awards', 'references'];
-      // Executive Slate mirrors the upstream theme, which keeps education in the rail.
-      if (v.theme === 'executive-slate') sideKeys.push('education');
-      const side = visibleSectionKeys.filter(k => sideKeys.includes(k));
-      const main = visibleSectionKeys.filter(k => !sideKeys.includes(k));
+      const side = visibleSectionKeys.filter(k => getSectionPlacement(v, k) === 'sidebar');
+      const sideSet = new Set(side);
+      const main = visibleSectionKeys.filter(k => !sideSet.has(k));
       const photoShapeClass = v.photoShape === 'square' ? 'photo-square' : 'photo-round';
       const photo = nonEmpty(basics.image) ? `<img class="pv-photo ${photoShapeClass}" src="${escapeHtml(basics.image)}" alt="Profile photo">` : `<div class="pv-photo pv-photo-placeholder ${photoShapeClass}" aria-hidden="true">${escapeHtml((basics.name || 'U').trim().charAt(0).toUpperCase())}</div>`;
       const contactList = [];
@@ -1767,9 +1936,9 @@
 
     // Kendall-like: right rail (contact/skills/languages) + main content
     if (v.theme === 'kendall') {
-      const sideKeys = ['skills','languages','interests','certificates','awards','references'];
-      const side = visibleSectionKeys.filter(k => sideKeys.includes(k));
-      const main = visibleSectionKeys.filter(k => !sideKeys.includes(k));
+      const side = visibleSectionKeys.filter(k => getSectionPlacement(v, k) === 'sidebar');
+      const sideSet = new Set(side);
+      const main = visibleSectionKeys.filter(k => !sideSet.has(k));
       const contactList = [];
       if (nonEmpty(basics.email)) contactList.push(`<li><span class="pv-k">Email</span><a href="mailto:${escapeHtml(basics.email)}">${escapeHtml(basics.email)}</a></li>`);
       if (nonEmpty(basics.phone)) contactList.push(`<li><span class="pv-k">Phone</span><span>${escapeHtml(basics.phone)}</span></li>`);
@@ -1898,26 +2067,38 @@
         summary: it.summary,
         highlights: it.highlights
       });
-      case 'education': return renderWorkLikeItem({
-        title: [it.studyType, it.area].filter(nonEmpty).join(' in '),
-        subtitle: it.institution,
-        url: it.url,
-        date: formatDateRange(it.startDate, it.endDate),
-        summary: it.score ? `Score: ${it.score}` : '',
-        highlights: (Array.isArray(it.courses) && it.courses.length) ? [`Courses: ${it.courses.filter(nonEmpty).join(', ')}`] : []
-      });
+      case 'education': {
+        const eduSummary = [];
+        if (nonEmpty(it.score)) eduSummary.push(`Score: ${it.score}`);
+        if (nonEmpty(it.summary)) eduSummary.push(String(it.summary));
+        return renderWorkLikeItem({
+          title: [it.studyType, it.area].filter(nonEmpty).join(' in '),
+          subtitle: it.institution,
+          url: it.url,
+          date: formatDateRange(it.startDate, it.endDate),
+          summary: eduSummary.join('\n'),
+          highlights: (Array.isArray(it.courses) && it.courses.length) ? [`Courses: ${it.courses.filter(nonEmpty).join(', ')}`] : []
+        });
+      }
       case 'awards': return renderWorkLikeItem({
         title: it.title,
         subtitle: it.awarder,
         date: it.date,
         summary: it.summary
       });
-      case 'certificates': return renderWorkLikeItem({
-        title: it.name,
-        subtitle: it.issuer,
-        url: it.url,
-        date: it.date
-      });
+      case 'certificates': {
+        const certSummary = [];
+        if (nonEmpty(it.credentialId)) certSummary.push(`Credential ID: ${it.credentialId}`);
+        if (nonEmpty(it.expiryDate)) certSummary.push(`Valid until: ${it.expiryDate}`);
+        if (nonEmpty(it.summary)) certSummary.push(String(it.summary));
+        return renderWorkLikeItem({
+          title: it.name,
+          subtitle: it.issuer,
+          url: it.url,
+          date: it.date,
+          summary: certSummary.join('\n')
+        });
+      }
       case 'publications': return renderWorkLikeItem({
         title: it.name,
         subtitle: it.publisher,
@@ -2095,6 +2276,7 @@
   // ---------- Preview scroll sync ----------
   let lastSyncedSection = '';
   let previewUserScrolledAt = 0;
+  let addSectionAnchorKey = null;
 
   function syncPreviewToSection(key, behavior = 'smooth') {
     if (!key) return;
@@ -2111,6 +2293,148 @@
     const targetRect = target.getBoundingClientRect();
     const top = targetRect.top - panelRect.top + panel.scrollTop - 24;
     panel.scrollTo({ top: Math.max(0, top), behavior });
+  }
+
+  function sectionKeyLabel(v, key) {
+    if (key === 'basics') return 'Basics';
+    if (key === 'meta') return 'Meta';
+    if (key.startsWith('cs:')) {
+      const cs = getCustomSectionByKey(v, key);
+      return cs?.name || 'Custom section';
+    }
+    return SECTION_BY_KEY[key]?.label || key;
+  }
+
+  // Find the section currently at the top of the preview viewport. Side/rail
+  // containers are skipped; their child sections participate normally.
+  function getCurrentViewingSectionKey() {
+    const v = activeVariant();
+    const preview = $('resumePreview');
+    const panel = document.querySelector('.preview-panel');
+    if (preview && panel) {
+      const pr = panel.getBoundingClientRect();
+      const top = pr.top + 24;
+      const bottom = pr.bottom;
+      const left = pr.left;
+      const right = pr.right;
+      if (bottom > top && right > left) {
+        const keys = (v.sectionOrder || []).filter(k => k === 'basics' || k.startsWith('cs:') || SECTION_BY_KEY[k]);
+        let crossing = null;
+        let nearest = null;
+        let nearestDist = Infinity;
+        for (const key of keys) {
+          let els = [];
+          try { els = [...preview.querySelectorAll(`[data-preview-section="${CSS.escape(key)}"]`)]; } catch (e) { els = []; }
+          for (const el of els) {
+            if (el.matches('.pv-swiss-rail, .pv-sidebar, .pv-kendall-rail')) continue;
+            const r = el.getBoundingClientRect();
+            if ((r.width === 0 && r.height === 0) || r.right <= left || r.left >= right || r.bottom <= top || r.top >= bottom) continue;
+            if (r.top <= top + 12 && r.bottom > top) {
+              if (!crossing) crossing = key;
+            }
+            const dist = Math.abs(r.top - top);
+            if (dist < nearestDist) { nearestDist = dist; nearest = key; }
+          }
+        }
+        if (crossing) return crossing;
+        if (nearest) return nearest;
+      }
+    }
+    return getTopEditorSectionKey() || 'basics';
+  }
+
+  function insertSectionAfter(v, key, anchorKey) {
+    const order = Array.isArray(v.sectionOrder) ? v.sectionOrder.slice() : [...SECTION_ORDER_DEFAULT];
+    const existing = order.indexOf(key);
+    if (existing >= 0) order.splice(existing, 1);
+    let insertAt = order.length;
+    if (anchorKey && anchorKey !== key) {
+      const anchorIdx = order.indexOf(anchorKey);
+      if (anchorIdx >= 0) insertAt = anchorIdx + 1;
+    }
+    order.splice(insertAt, 0, key);
+    v.sectionOrder = order;
+  }
+
+  function updateAddSectionAnchorHint() {
+    const hint = $('addSectionAnchorHint');
+    if (!hint) return;
+    const v = activeVariant();
+    if (!addSectionAnchorKey) {
+      hint.textContent = 'The new section will be added to the end of the CV.';
+      return;
+    }
+    hint.textContent = `Will be added after “${sectionKeyLabel(v, addSectionAnchorKey)}” (current view) and scrolled into view.`;
+  }
+
+  function openAddSectionModal() {
+    const modal = $('addSectionModal');
+    if (!modal) return;
+    addSectionAnchorKey = getCurrentViewingSectionKey();
+    renderAddSectionSelect();
+    updateAddSectionAnchorHint();
+    modal.hidden = false;
+    const sel = $('addSectionSelect');
+    if (sel) sel.focus();
+  }
+
+  function closeAddSectionModal() {
+    const modal = $('addSectionModal');
+    if (modal) modal.hidden = true;
+    addSectionAnchorKey = null;
+    const fab = $('btnOpenAddSection');
+    if (fab) fab.focus();
+  }
+
+  function addSectionFromModal() {
+    const selVal = $('addSectionSelect')?.value;
+    if (!selVal) return;
+    const v = activeVariant();
+    const anchor = addSectionAnchorKey;
+    let key = null;
+
+    if (selVal === '__pagebreak__') {
+      const cs = { id: uid(), name: 'Page break', contentType: 'pageBreak', visible: true, items: {} };
+      v.customSections = Array.isArray(v.customSections) ? v.customSections : [];
+      v.customSections.push(cs);
+      key = 'cs:' + cs.id;
+      v.visibleSections[key] = true;
+    } else if (selVal === '__custom__') {
+      const name = ($('customSectionName')?.value || '').trim() || 'Custom section';
+      const type = $('customSectionType')?.value || 'text';
+      const cs = makeCustomSection(name, type);
+      v.customSections = Array.isArray(v.customSections) ? v.customSections : [];
+      v.customSections.push(cs);
+      key = 'cs:' + cs.id;
+      v.visibleSections[key] = true;
+      if ($('customSectionName')) $('customSectionName').value = '';
+    } else {
+      const def = SECTION_BY_KEY[selVal];
+      if (!def) return;
+      key = selVal;
+      v.visibleSections[key] = true;
+      if (v.resume[key] === undefined) v.resume[key] = def.type === 'array' ? [] : {};
+    }
+
+    insertSectionAfter(v, key, anchor);
+    syncCustomStore(v);
+    syncResumeMetaFields(v);
+    persistNow();
+    renderAll();
+    closeAddSectionModal();
+    requestAnimationFrame(() => {
+      const el = document.querySelector(`.section-card[data-section="${CSS.escape(key)}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.style.boxShadow = '0 0 0 3px #bfdbfe';
+        setTimeout(() => { el.style.boxShadow = ''; }, 900);
+        const firstField = el.querySelector('.section-body input, .section-body textarea, .section-body select');
+        if (firstField) firstField.focus({ preventScroll: true });
+      }
+      lastSyncedSection = '';
+      previewUserScrolledAt = 0;
+      syncPreviewToSection(key, 'smooth');
+    });
   }
 
   function getTopEditorSectionKey() {
@@ -2148,7 +2472,7 @@
       v.resume.meta.language = e.target.value;
       persist(); renderPreview(); renderVariantControls(); $('saveStatus').textContent='Saving...'; $('saveStatus').classList.add('saving');
     });
-    $('variantTheme').addEventListener('change', (e) => { activeVariant().theme = e.target.value; persistNow(); renderPreview(); });
+    $('variantTheme').addEventListener('change', (e) => { activeVariant().theme = e.target.value; persistNow(); renderEditor(); renderPreview(); });
     const colorSel = $('variantColor');
     if (colorSel) colorSel.addEventListener('change', (e) => { activeVariant().color = e.target.value; persistNow(); renderPreview(); });
     const photoShapeSel = $('photoShape');
@@ -2217,61 +2541,27 @@
     });
 
     $('addSectionSelect').addEventListener('change', syncCustomSectionFields);
-    $('btnAddSection').addEventListener('click', () => {
-      const selVal = $('addSectionSelect').value;
-      if (!selVal) return;
-      const v = activeVariant();
-
-      if (selVal === '__pagebreak__') {
-        const cs = { id: uid(), name: 'Page break', contentType: 'pageBreak', visible: true, items: {} };
-        v.customSections = Array.isArray(v.customSections) ? v.customSections : [];
-        v.customSections.push(cs);
-        const key = 'cs:' + cs.id;
-        v.sectionOrder.push(key);
-        v.visibleSections[key] = true;
-        syncCustomStore(v);
-        persistNow();
-        renderAll();
-        requestAnimationFrame(() => window.__cvJumpTo(key));
-        return;
-      }
-
-      if (selVal === '__custom__') {
-        const name = ($('customSectionName').value || '').trim() || 'Custom section';
-        const type = $('customSectionType').value || 'text';
-        const cs = makeCustomSection(name, type);
-        v.customSections = Array.isArray(v.customSections) ? v.customSections : [];
-        v.customSections.push(cs);
-        const key = 'cs:' + cs.id;
-        v.sectionOrder.push(key);
-        v.visibleSections[key] = true;
-        syncCustomStore(v);
-        $('customSectionName').value = '';
-        persistNow();
-        renderAll();
-        requestAnimationFrame(() => {
-          window.__cvJumpTo(key);
-          const el = document.querySelector(`.section-card[data-section="${CSS.escape(key)}"]`);
-          const firstField = el?.querySelector('.section-body input, .section-body textarea, .section-body select');
-          if (firstField) firstField.focus({ preventScroll: true });
-        });
-        return;
-      }
-
-      const key = selVal;
-      toggleSectionVisible(key, true);
-      requestAnimationFrame(() => {
-        const el = document.querySelector(`.section-card[data-section="${CSS.escape(key)}"]`);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          lastSyncedSection = '';
-          previewUserScrolledAt = 0;
-          syncPreviewToSection(key, 'smooth');
-          const firstField = el.querySelector('.section-body input, .section-body textarea, .section-body select');
-          if (firstField) firstField.focus({ preventScroll: true });
-        }
+    const openAddBtn = $('btnOpenAddSection');
+    if (openAddBtn) openAddBtn.addEventListener('click', openAddSectionModal);
+    const closeAddBtn = $('btnCloseAddSection');
+    if (closeAddBtn) closeAddBtn.addEventListener('click', closeAddSectionModal);
+    const cancelAddBtn = $('btnCancelAddSection');
+    if (cancelAddBtn) cancelAddBtn.addEventListener('click', closeAddSectionModal);
+    const addModal = $('addSectionModal');
+    if (addModal) {
+      addModal.addEventListener('click', (e) => {
+        if (e.target === addModal) closeAddSectionModal();
       });
+    }
+    document.addEventListener('keydown', (e) => {
+      const modal = $('addSectionModal');
+      if (e.key === 'Escape' && modal && !modal.hidden) closeAddSectionModal();
     });
+    $('btnAddSection').addEventListener('click', addSectionFromModal);
+
+    document.addEventListener('dragover', (e) => { dragPointerY = e.clientY; });
+    document.addEventListener('dragend', () => stopDragAutoScroll());
+    document.addEventListener('drop', () => stopDragAutoScroll());
 
     // Sync preview to the section being edited/focused.
     const editor = $('sectionsEditor');

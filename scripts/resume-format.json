@@ -19,32 +19,69 @@
       "kind": "render-input",
       "description": "A render-shaped object with an embedded resume plus render options.",
       "detect": "Object with a 'resume' object property.",
-      "example": { "resume": { "basics": { "name": "Jane Doe" } }, "theme": "sidebar", "paper": "a4" }
+      "example": {
+        "resume": {
+          "basics": {
+            "name": "Jane Doe"
+          }
+        },
+        "theme": "sidebar",
+        "paper": "a4"
+      }
     }
   ],
   "resume": {
     "type": "object",
     "additionalProperties": "preserved",
     "properties": {
-      "$schema": { "type": "string", "description": "Optional JSON Resume schema URI." },
+      "$schema": {
+        "type": "string",
+        "description": "Optional JSON Resume schema URI."
+      },
       "basics": {
         "type": "object",
         "properties": {
-          "name": { "type": "string" },
-          "label": { "type": "string", "description": "Professional title / headline." },
-          "image": { "type": "string", "description": "Photo URL or data URI. Rendered by photo-capable themes; art-school-modern renders it as a framed plate when present." },
-          "email": { "type": "string" },
-          "phone": { "type": "string" },
-          "url": { "type": "string" },
-          "summary": { "type": "string" },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Professional title / headline."
+          },
+          "image": {
+            "type": "string",
+            "description": "Photo URL or data URI. Rendered by photo-capable themes; art-school-modern renders it as a framed plate when present."
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
           "location": {
             "type": "object",
             "properties": {
-              "address": { "type": "string" },
-              "postalCode": { "type": "string" },
-              "city": { "type": "string" },
-              "countryCode": { "type": "string" },
-              "region": { "type": "string" }
+              "address": {
+                "type": "string"
+              },
+              "postalCode": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "countryCode": {
+                "type": "string"
+              },
+              "region": {
+                "type": "string"
+              }
             }
           },
           "profiles": {
@@ -52,34 +89,222 @@
             "items": {
               "type": "object",
               "properties": {
-                "network": { "type": "string" },
-                "username": { "type": "string" },
-                "url": { "type": "string" }
+                "network": {
+                  "type": "string"
+                },
+                "username": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
               }
             }
           }
         }
       },
-      "work": { "type": "array", "itemShape": "timeEntry", "fields": ["name", "position", "url", "startDate", "endDate", "summary", "highlights[]"] },
-      "volunteer": { "type": "array", "itemShape": "timeEntry", "fields": ["organization", "position", "url", "startDate", "endDate", "summary", "highlights[]"] },
-      "education": { "type": "array", "itemShape": "education", "fields": ["institution", "url", "area", "studyType", "startDate", "endDate", "score", "courses[]"] },
-      "awards": { "type": "array", "itemShape": "award", "fields": ["title", "date", "awarder", "summary"] },
-      "certificates": { "type": "array", "itemShape": "certificate", "fields": ["name", "date", "issuer", "url"] },
-      "publications": { "type": "array", "itemShape": "publication", "fields": ["name", "publisher", "releaseDate", "url", "summary"] },
-      "skills": { "type": "array", "itemShape": "skill", "fields": ["name", "level", "keywords[]"] },
-      "languages": { "type": "array", "itemShape": "language", "fields": ["language", "fluency"] },
-      "interests": { "type": "array", "itemShape": "interest", "fields": ["name", "keywords[]"] },
-      "references": { "type": "array", "itemShape": "reference", "fields": ["name", "reference"] },
-      "projects": { "type": "array", "itemShape": "project", "fields": ["name", "description", "highlights[]", "keywords[]", "startDate", "endDate", "url", "roles[]", "entity", "type"] },
+      "work": {
+        "type": "array",
+        "itemShape": "timeEntry",
+        "fields": [
+          "name",
+          "position",
+          "url",
+          "startDate",
+          "endDate",
+          "summary",
+          "highlights[]"
+        ]
+      },
+      "volunteer": {
+        "type": "array",
+        "itemShape": "timeEntry",
+        "fields": [
+          "organization",
+          "position",
+          "url",
+          "startDate",
+          "endDate",
+          "summary",
+          "highlights[]"
+        ]
+      },
+      "education": {
+        "type": "array",
+        "itemShape": "education",
+        "fields": [
+          "institution",
+          "url",
+          "area",
+          "studyType",
+          "startDate",
+          "endDate",
+          "score",
+          "summary",
+          "courses[]"
+        ]
+      },
+      "awards": {
+        "type": "array",
+        "itemShape": "award",
+        "fields": [
+          "title",
+          "date",
+          "awarder",
+          "summary"
+        ]
+      },
+      "certificates": {
+        "type": "array",
+        "itemShape": "certificate",
+        "fields": [
+          "name",
+          "date",
+          "issuer",
+          "url",
+          "credentialId",
+          "expiryDate",
+          "summary"
+        ]
+      },
+      "publications": {
+        "type": "array",
+        "itemShape": "publication",
+        "fields": [
+          "name",
+          "publisher",
+          "releaseDate",
+          "url",
+          "summary"
+        ]
+      },
+      "skills": {
+        "type": "array",
+        "itemShape": "skill",
+        "fields": [
+          "name",
+          "level",
+          "keywords[]"
+        ]
+      },
+      "languages": {
+        "type": "array",
+        "itemShape": "language",
+        "fields": [
+          "language",
+          "fluency"
+        ]
+      },
+      "interests": {
+        "type": "array",
+        "itemShape": "interest",
+        "fields": [
+          "name",
+          "keywords[]"
+        ]
+      },
+      "references": {
+        "type": "array",
+        "itemShape": "reference",
+        "fields": [
+          "name",
+          "reference"
+        ]
+      },
+      "projects": {
+        "type": "array",
+        "itemShape": "project",
+        "fields": [
+          "name",
+          "description",
+          "highlights[]",
+          "keywords[]",
+          "startDate",
+          "endDate",
+          "url",
+          "roles[]",
+          "entity",
+          "type"
+        ]
+      },
       "meta": {
         "type": "object",
         "description": "Editor/export metadata. Never rendered as a CV body section.",
         "properties": {
-          "canonical": { "type": "string", "format": "uri", "description": "Public URL of the latest version of this document." },
-          "version": { "type": "string", "description": "Semver-like version string, e.g. 1.0.0." },
-          "lastModified": { "type": "string", "format": "date-time" },
-          "language": { "type": "string", "description": "BCP 47 language tag, e.g. en, de, fr-CA." },
-          "theme": { "type": "string", "description": "Optional theme hint; renderer accepts plain id or jsonresume-theme-<id>." }
+          "canonical": {
+            "type": "string",
+            "format": "uri",
+            "description": "Public URL of the latest version of this document."
+          },
+          "version": {
+            "type": "string",
+            "description": "Semver-like version string, e.g. 1.0.0."
+          },
+          "lastModified": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "language": {
+            "type": "string",
+            "description": "BCP 47 language tag, e.g. en, de, fr-CA."
+          },
+          "theme": {
+            "type": "string",
+            "description": "Optional layout theme id; renderer accepts plain id or jsonresume-theme-<id>. Exported by the editor so a single resume.json restores its theme."
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "slate",
+              "mono",
+              "green",
+              "burgundy"
+            ],
+            "description": "Optional preview/print colour axis; restored when importing a single resume.json."
+          },
+          "photoShape": {
+            "type": "string",
+            "enum": [
+              "round",
+              "square"
+            ],
+            "description": "Optional preview/print photo shape; restored when importing a single resume.json."
+          },
+          "sectionPlacements": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "main",
+                "sidebar"
+              ]
+            },
+            "description": "Optional per-section layout tags (section key -> main/sidebar) used by rail themes such as swiss-grid, sidebar and kendall. Sidebar order follows the single sectionOrder filtered by placement."
+          },
+          "print": {
+            "type": "object",
+            "description": "Optional print/paper layout settings carried with the resume.",
+            "properties": {
+              "paper": {
+                "type": "string",
+                "enum": [
+                  "a4",
+                  "letter"
+                ]
+              },
+              "marginMm": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 60
+              },
+              "pageBreakLines": {
+                "type": "number",
+                "minimum": -20,
+                "maximum": 20
+              }
+            }
+          }
         }
       },
       "custom": {
@@ -88,24 +313,65 @@
         "properties": {
           "cvEditor": {
             "type": "object",
-            "description": "CV Editor layout state carried with the resume JSON.",
+            "description": "CV Editor layout state carried with the resume JSON (custom sections, page breaks, section order and visibility). Theme/color/photo-shape/placements/print live in meta.",
             "properties": {
               "customSections": {
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["id", "name", "contentType"],
+                  "required": [
+                    "id",
+                    "name",
+                    "contentType"
+                  ],
                   "properties": {
-                    "id": { "type": "string" },
-                    "name": { "type": "string" },
-                    "contentType": { "type": "string", "enum": ["text", "timeEntries", "skills", "certificates", "education", "projects", "languages", "references", "interests", "awards", "publications", "volunteer", "pageBreak"] },
-                    "visible": { "type": "boolean", "default": true },
-                    "items": { "description": "For text: {\"text\":\"...\"}. For pageBreak: {}. For list types: array of items matching that section's shape." }
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "contentType": {
+                      "type": "string",
+                      "enum": [
+                        "text",
+                        "timeEntries",
+                        "skills",
+                        "certificates",
+                        "education",
+                        "projects",
+                        "languages",
+                        "references",
+                        "interests",
+                        "awards",
+                        "publications",
+                        "volunteer",
+                        "pageBreak"
+                      ]
+                    },
+                    "visible": {
+                      "type": "boolean",
+                      "default": true
+                    },
+                    "items": {
+                      "description": "For text: {\"text\":\"...\"}. For pageBreak: {}. For list types: array of items matching that section's shape."
+                    }
                   }
                 }
               },
-              "sectionOrder": { "type": "array", "items": { "type": "string" }, "description": "Ordered section keys: built-ins (basics, work, education, skills, projects, volunteer, awards, certificates, publications, languages, interests, references, meta) and/or custom ids prefixed with cs:." },
-              "visibleSections": { "type": "object", "additionalProperties": { "type": "boolean" } }
+              "sectionOrder": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Ordered section keys: built-ins (basics, work, education, skills, projects, volunteer, awards, certificates, publications, languages, interests, references, meta) and/or custom ids prefixed with cs:."
+              },
+              "visibleSections": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "boolean"
+                }
+              }
             }
           }
         }
@@ -115,29 +381,118 @@
   "renderOptions": {
     "description": "Options accepted by scripts/render-pdf.mjs (CLI flags, jobs.defaults, per-job fields, or render-input top-level fields).",
     "properties": {
-      "input": { "type": "string", "description": "Path to resume JSON / DB backup / render-input JSON. For jobs, relative to the jobs file." },
-      "output": { "type": "string", "description": "PDF output path. For jobs, relative to the jobs file. Default: <input-basename>-<theme>.pdf." },
-      "variant": { "type": "string|number", "description": "DB-backup variant selector: 1-based index, variant id, or target name. Default: active variant." },
-      "theme": { "type": "string", "enumFrom": "themes/*.css filenames (excluding colors/photo-shapes)", "default": "classic (or variant/meta.theme)" },
-      "color": { "type": "string", "enum": ["blue", "slate", "mono", "green", "burgundy"], "default": "blue" },
-      "photoShape": { "type": "string", "enum": ["round", "square"], "default": "round" },
-      "paper": { "type": "string", "enum": ["a4", "letter"], "default": "a4", "aliases": ["paperSize"] },
-      "margin": { "type": "number", "minimum": 0, "maximum": 60, "default": 14, "description": "Real print @page margin in mm.", "aliases": ["printMarginMm"] },
-      "lines": { "type": "number", "minimum": -20, "maximum": 20, "default": 0, "description": "Page-break nudge in lines. Positive = larger bottom margin = earlier breaks.", "aliases": ["pageBreakLines"] },
-      "target": { "type": "string", "description": "Label/role; used for naming/context, not printed." },
-      "language": { "type": "string", "description": "BCP 47 language tag; carried into the variant/meta, not printed as a body section." },
-      "chrome": { "type": "string", "description": "Chrome/Chromium executable path. Also CHROME_BIN/CHROME_PATH env vars." },
-      "timeout": { "type": "number", "default": 12000, "description": "Virtual-time budget in ms for page load/fonts/images." },
-      "strict": { "type": "boolean", "default": false, "description": "Treat format warnings as errors." },
-      "dryRun": { "type": "boolean", "default": false },
-      "keepHtml": { "type": "boolean", "default": false }
+      "input": {
+        "type": "string",
+        "description": "Path to resume JSON / DB backup / render-input JSON. For jobs, relative to the jobs file."
+      },
+      "output": {
+        "type": "string",
+        "description": "PDF output path. For jobs, relative to the jobs file. Default: <input-basename>-<theme>.pdf."
+      },
+      "variant": {
+        "type": "string|number",
+        "description": "DB-backup variant selector: 1-based index, variant id, or target name. Default: active variant."
+      },
+      "theme": {
+        "type": "string",
+        "enumFrom": "themes/*.css filenames (excluding colors/photo-shapes)",
+        "default": "classic (or variant/meta.theme)"
+      },
+      "color": {
+        "type": "string",
+        "enum": [
+          "blue",
+          "slate",
+          "mono",
+          "green",
+          "burgundy"
+        ],
+        "default": "blue"
+      },
+      "photoShape": {
+        "type": "string",
+        "enum": [
+          "round",
+          "square"
+        ],
+        "default": "round"
+      },
+      "paper": {
+        "type": "string",
+        "enum": [
+          "a4",
+          "letter"
+        ],
+        "default": "a4",
+        "aliases": [
+          "paperSize"
+        ]
+      },
+      "margin": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 60,
+        "default": 14,
+        "description": "Real print @page margin in mm.",
+        "aliases": [
+          "printMarginMm"
+        ]
+      },
+      "lines": {
+        "type": "number",
+        "minimum": -20,
+        "maximum": 20,
+        "default": 0,
+        "description": "Page-break nudge in lines. Positive = larger bottom margin = earlier breaks.",
+        "aliases": [
+          "pageBreakLines"
+        ]
+      },
+      "target": {
+        "type": "string",
+        "description": "Label/role; used for naming/context, not printed."
+      },
+      "language": {
+        "type": "string",
+        "description": "BCP 47 language tag; carried into the variant/meta, not printed as a body section."
+      },
+      "chrome": {
+        "type": "string",
+        "description": "Chrome/Chromium executable path. Also CHROME_BIN/CHROME_PATH env vars."
+      },
+      "timeout": {
+        "type": "number",
+        "default": 12000,
+        "description": "Virtual-time budget in ms for page load/fonts/images."
+      },
+      "strict": {
+        "type": "boolean",
+        "default": false,
+        "description": "Treat format warnings as errors."
+      },
+      "dryRun": {
+        "type": "boolean",
+        "default": false
+      },
+      "keepHtml": {
+        "type": "boolean",
+        "default": false
+      }
     },
-    "precedence": ["per-job value", "jobs.defaults", "CLI flag", "input variant / resume.meta.theme", "built-in default"]
+    "precedence": [
+      "per-job value",
+      "jobs.defaults",
+      "CLI flag",
+      "input variant / resume.meta.theme/color/photoShape/print",
+      "built-in default"
+    ]
   },
   "jobsManifest": {
     "description": "Batch rendering manifest for mass-producing tailored CV PDFs.",
     "shape": {
-      "defaults": { "description": "Optional object of renderOptions applied to every job (CLI flags still win)." },
+      "defaults": {
+        "description": "Optional object of renderOptions applied to every job (CLI flags still win)."
+      },
       "jobs": [
         {
           "input": "resumes/jane.json",
