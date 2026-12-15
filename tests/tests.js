@@ -1010,17 +1010,16 @@ test('line-break mode and print margin CSS are configurable and persisted', asyn
 
   const styleText = qs(doc, '#print-page-style').textContent;
   assert(/^\s*@page\s*\{[^}]*size:/.test(styleText), 'top-level @page size rule should be emitted');
-  assert(/@page\s*\{[^}]*margin-top:\s*14mm[^}]*margin-bottom:\s*14mm/s.test(styleText), `top-level @page margin descriptors should be emitted, got: ${styleText.slice(0, 220)}`);
-  // CSSOM page rule (static styles.css + injected style) must also carry the margins.
+  assert(/@page\s*\{[^}]*margin:\s*0/.test(styleText), 'printed page box keeps zero printer margin');
+  assert(/box-decoration-break:\s*clone/.test(styleText), 'print padding is cloned on every page fragment');
+  assert(/--print-pad-top:\s*14mm/.test(styleText), 'print top spacing uses the configured margin');
+  assert(/padding:\s*var\(--print-pad-top\)/.test(styleText), 'preview gets internal print padding');
   let foundPageRule = false;
   for (const sheet of Array.from(doc.styleSheets)) {
     let rules;
     try { rules = sheet.cssRules; } catch { continue; }
     for (const rule of Array.from(rules || [])) {
-      if (rule.type !== 6) continue;
-      foundPageRule = true;
-      assertEqual(rule.style.getPropertyValue('margin-top').trim(), '14mm', 'CSSPageRule margin-top updated');
-      assertEqual(rule.style.getPropertyValue('margin-bottom').trim(), '14mm', 'CSSPageRule margin-bottom updated');
+      if (rule.type === 6) foundPageRule = true;
     }
   }
   assert(foundPageRule, 'at least one CSSPageRule exists');

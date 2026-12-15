@@ -2293,31 +2293,40 @@
     // page (including after manual and automatic page breaks). Left/right are
     // internal padding per theme, preserving flush rails and full-bleed headers.
     const pageSize = size === 'letter' ? 'letter' : 'A4';
-    const marginRule = `margin: ${marginMm}mm 0 ${bottom}mm 0; margin-top: ${marginMm}mm; margin-right: 0; margin-bottom: ${bottom}mm; margin-left: 0;`;
-    style.textContent = `@page { size: ${pageSize}; ${marginRule} }
+    // Keep the printer page box at 0 and paint the configured spacing as
+    // cloned padding on the content. box-decoration-break: clone repeats that
+    // padding on every printed page fragment, so it also works when the
+    // browser print dialog sets page margins to "None".
+    style.textContent = `@page { size: ${pageSize}; margin: 0; }
 @media print {
-  .resume-preview { --print-pad-x: ${marginMm}mm; }
-  .resume-preview:not(.theme-swiss-grid) { padding: 0 var(--print-pad-x) !important; }
-  .resume-preview.theme-kendall { padding-top: 0 !important; padding-bottom: 0 !important; }
-  .resume-preview.theme-swiss-grid .pv-swiss-main { padding-top: 0 !important; padding-right: ${marginMm}mm !important; padding-bottom: 0 !important; }
-  .resume-preview.theme-swiss-grid .pv-swiss-rail-rest { padding-bottom: 0 !important; }
+  .resume-preview {
+    --print-pad-x: ${marginMm}mm;
+    --print-pad-top: ${marginMm}mm;
+    --print-pad-bottom: ${bottom}mm;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .resume-preview:not(.theme-swiss-grid) { padding: var(--print-pad-top) var(--print-pad-x) var(--print-pad-bottom) !important; }
+  .resume-preview.theme-kendall { padding: var(--print-pad-top) var(--print-pad-x) var(--print-pad-bottom) !important; }
+  .resume-preview.theme-swiss-grid { padding: 0 !important; }
+  .resume-preview.theme-swiss-grid .pv-swiss-main {
+    padding-top: ${marginMm}mm !important;
+    padding-right: ${marginMm}mm !important;
+    padding-bottom: ${bottom}mm !important;
+    padding-left: 24pt !important;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .resume-preview.theme-swiss-grid .pv-swiss-rail-rest { padding-bottom: ${bottom}mm !important; }
 }`;
-    // Also update the CSSPageRule objects directly (static styles.css + injected
-    // style). Some Firefox versions ignore @page rules that only exist in
-    // dynamically rewritten style text when building print preview.
+    // Also update the CSSPageRule size directly so Firefox print preview sees
+    // the selected paper size even when the injected style is dynamic.
     for (const sheet of Array.from(document.styleSheets)) {
       let rules;
       try { rules = sheet.cssRules; } catch (e) { continue; }
       for (const rule of Array.from(rules || [])) {
         if (!rule || rule.type !== 6) continue; // CSSRule.PAGE_RULE
-        try {
-          rule.style.setProperty('size', pageSize);
-          rule.style.setProperty('margin', `${marginMm}mm 0 ${bottom}mm 0`);
-          rule.style.setProperty('margin-top', `${marginMm}mm`);
-          rule.style.setProperty('margin-right', '0');
-          rule.style.setProperty('margin-bottom', `${bottom}mm`);
-          rule.style.setProperty('margin-left', '0');
-        } catch (e) {}
+        try { rule.style.setProperty('size', pageSize); } catch (e) {}
       }
     }
   }
