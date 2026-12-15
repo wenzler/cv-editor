@@ -347,6 +347,7 @@
   .theme-swiss-grid .pv-swiss-contact-card { margin: 0; padding: 12pt 10pt 10pt 18pt; background: #fff !important; }
   .theme-swiss-grid .pv-swiss-contact { padding: 0 10pt 10pt 18pt !important; background: #fff !important; margin: 0 !important; }
   .theme-swiss-grid .pv-swiss-rail-rest { padding: 12pt 10pt 12pt 18pt !important; background: var(--swiss-rail-bg) !important; }
+  .theme-swiss-grid .pv-swiss-rail-rest > :first-child { padding-top: 12pt !important; }
   .theme-swiss-grid .pv-swiss-header { margin-bottom: 8pt; padding-bottom: 0; border-bottom: 0; }
   .theme-swiss-grid .pv-swiss-main .pv-section { margin-bottom: 6pt; }
   .theme-swiss-grid .pv-swiss-main .pv-section-title { margin-bottom: 3pt; }
