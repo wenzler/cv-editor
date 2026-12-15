@@ -1870,6 +1870,7 @@
         : `<div class="pv-swiss-portrait pv-swiss-portrait-empty" aria-hidden="true"></div>`;
 
       return `
+        <div class="pv-swiss-print-rail" aria-hidden="true"></div>
         <div class="pv-swiss-grid-layout">
           <aside class="pv-swiss-rail" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
             ${portrait}
@@ -2232,16 +2233,16 @@
       document.head.appendChild(style);
     }
     const bottom = Number(bottomMarginMm.toFixed(2));
-    // Use @page margin 0 for all themes so full-bleed elements (Swiss Grid rail,
-    // Kendall header) are never clipped by the printer page box. Themes get their
-    // spacing via internal padding driven by these CSS variables.
+    // Top/bottom margins are real @page margins so they repeat on every printed
+    // page (including after manual and automatic page breaks). Left/right are
+    // internal padding per theme, preserving flush rails and full-bleed headers.
     style.textContent = `@media print {
-  @page { size: ${size === 'letter' ? 'letter' : 'A4'}; margin: 0; }
-  .resume-preview { --print-pad-x: ${marginMm}mm; --print-pad-bottom: ${bottom}mm; }
-  .resume-preview:not(.theme-swiss-grid) { padding: var(--print-pad-x) var(--print-pad-x) var(--print-pad-bottom) !important; }
-  .resume-preview.theme-kendall { padding-top: 0 !important; }
-  .resume-preview.theme-swiss-grid .pv-swiss-main { padding-right: ${marginMm}mm !important; padding-bottom: ${bottom}mm !important; }
-  .resume-preview.theme-swiss-grid .pv-swiss-rail-rest { padding-bottom: ${bottom}mm !important; }
+  @page { size: ${size === 'letter' ? 'letter' : 'A4'}; margin: ${marginMm}mm 0 ${bottom}mm 0; }
+  .resume-preview { --print-pad-x: ${marginMm}mm; }
+  .resume-preview:not(.theme-swiss-grid) { padding: 0 var(--print-pad-x) !important; }
+  .resume-preview.theme-kendall { padding-top: 0 !important; padding-bottom: 0 !important; }
+  .resume-preview.theme-swiss-grid .pv-swiss-main { padding-top: 0 !important; padding-right: ${marginMm}mm !important; padding-bottom: 0 !important; }
+  .resume-preview.theme-swiss-grid .pv-swiss-rail-rest { padding-bottom: 0 !important; }
 }`;
   }
 

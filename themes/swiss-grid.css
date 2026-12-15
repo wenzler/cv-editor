@@ -28,6 +28,7 @@
 }
 
 /* ===== Overall columns ===== */
+.theme-swiss-grid .pv-swiss-print-rail { display: none; }
 .theme-swiss-grid .pv-swiss-grid-layout {
   display: grid;
   grid-template-columns: var(--swiss-rail-w) minmax(0, 1fr);
@@ -303,12 +304,28 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  /* A fixed background keeps the grey rail full-height on every printed page,
+     including pages where the rail has no content of its own. */
+  .theme-swiss-grid .pv-swiss-print-rail {
+    display: block !important;
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--swiss-rail-w);
+    background: var(--swiss-rail-bg);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .theme-swiss-grid .pv-swiss-grid-layout { position: relative; z-index: 1; }
   .theme-swiss-grid .pv-swiss-rail {
     display: table-cell !important;
     width: var(--swiss-rail-w) !important;
     vertical-align: top !important;
     padding: 0 !important;
-    background: var(--swiss-rail-bg) !important;
+    background: transparent !important;
   }
   .theme-swiss-grid .pv-swiss-main {
     display: table-cell !important;
