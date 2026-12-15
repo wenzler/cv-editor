@@ -146,6 +146,21 @@ async function waitForPersist(win, predicate, label = 'persisted state') {
   }, { label, timeout: 4000 });
 }
 
+async function importJsonViaInput(doc, payload, filename = 'resume.json') {
+  const file = new File([JSON.stringify(payload)], filename, { type: 'application/json' });
+  const input = qs(doc, '#importFile');
+  let dt;
+  try {
+    dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+  } catch (e) {
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  }
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  await sleep(220);
+}
+
 // ---- Tests ----
 
 const tests = [];
@@ -1048,7 +1063,8 @@ test('color scheme applies visible accents across every layout theme', async () 
     ['sidebar-photo-strip', '.pv-side-title', 'color'],
     ['sidebar-photo-full', '.pv-side-title', 'color'],
     ['executive-slate', '.pv-main .pv-section-title', 'color'],
-    ['kendall', '.pv-header', 'backgroundColor']
+    ['kendall', '.pv-header', 'backgroundColor'],
+    ['stockholm', '.pv-stockholm-main .pv-section-title', 'color']
   ];
   for (const [theme, selector, prop] of checks) {
     dispatchChange(themeSel, theme);
@@ -1081,6 +1097,141 @@ test('work type field renders in parentheses after the job title', async () => {
   typeEl = qs(doc, '.pv-swiss-main .pv-work-type');
   assertEqual(typeEl.textContent.trim(), '(Contract)', 'work type renders in Swiss Grid too');
   assertIncludes(qs(doc, '.pv-swiss-main .pv-swiss-entry-title').textContent, 'Senior Product Designer (Contract)', 'Swiss title includes type suffix');
+});
+
+test('Stockholm theme: masthead, wide main column, quiet right rail and placement', async () => {
+  const { win, doc } = await createAppFrame();
+  dispatchChange(qs(doc, '#variantTheme'), 'stockholm');
+  await sleep(160);
+  const preview = qs(doc, '#resumePreview');
+  assert(preview.classList.contains('theme-stockholm'), 'preview has theme-stockholm');
+  qs(doc, '.pv-stockholm-header');
+  qs(doc, '.pv-stockholm-layout');
+  qs(doc, '.pv-stockholm-main');
+  qs(doc, '.pv-stockholm-rail');
+  assertIncludes(qs(doc, '.pv-stockholm-header').textContent, 'Jordan Lee', 'masthead shows name');
+  assertIncludes(qs(doc, '.pv-stockholm-header').textContent, 'jordan.lee@example.com', 'masthead shows contact details');
+  assertIncludes(qs(doc, '.pv-stockholm-main').textContent, 'Northstar Labs', 'wide column shows experience');
+  assert(!qs(doc, '.pv-stockholm-main').querySelector('[data-preview-section="skills"]'), 'skills start in the rail');
+  assert(qs(doc, '.pv-stockholm-rail [data-preview-section="skills"]'), 'skills rendered in right rail');
+  assert(qs(doc, '.pv-stockholm-rail [data-preview-section="languages"]'), 'languages rendered in right rail');
+  assert(qs(doc, '.pv-stockholm-rail .pv-stockholm-skill'), 'rail skills use Stockholm skill markup');
+  assert(qs(doc, '.pv-stockholm-main .pv-stockholm-item'), 'main entries use Stockholm entry markup');
+
+  const skillsCard = qs(doc, '.section-card[data-section="skills"]');
+  const placeBtn = skillsCard.querySelector('button[data-action="placement"]');
+  assert(placeBtn, 'placement button available for Stockholm');
+  assertIncludes(placeBtn.textContent, 'Main', 'skills starts in rail');
+  click(placeBtn);
+  await sleep(140);
+  assert(qs(doc, '.pv-stockholm-main [data-preview-section="skills"]'), 'skills can move to main column');
+  assert(!qs(doc, '.pv-stockholm-rail').querySelector('[data-preview-section="skills"]'), 'skills removed from rail');
+  // sample has no photo URL -> no broken/empty photo element
+  assert(!doc.querySelector('.pv-stockholm-photo'), 'no photo element when basics.image is empty');
+});
+
+test('security: malicious imported resume content is escaped and inert', async () => {
+  const { win, doc } = await createAppFrame();
+  installConsoleCapture(win);
+  const evilId = "x');window.__xssId=1;//";
+  const payload = JSON.parse(JSON.stringify({
+    __proto__: { polluted: true },
+    basics: {
+      name: '<img src=x onerror="window.__xssName=1">',
+      label: '<script>window.__xssLabel=1</script>',
+      email: 'x@example.com',
+      url: 'javascript:window.__xssUrl=1',
+      image: 'javascript:window.__xssImage=1',
+      summary: '<img src=x onerror="window.__xssSummary=1">'
+    },
+    work: [{
+      name: '<img src=x onerror="window.__xssWork=1">',
+      position: '<b onmouseover="window.__xssPos=1">Dev</b>',
+      url: 'javascript:window.__xssWorkUrl=1',
+      summary: '<img src=x onerror="window.__xssWorkSummary=1">',
+      highlights: ['<script>window.__xssHighlight=1</script>']
+    }],
+    skills: [{ name: '<img src=x onerror="window.__xssSkill=1">', keywords: ['<svg onload="window.__xssKw=1">'] }],
+    custom: {
+      cvEditor: {
+        version: 1,
+        customSections: [{
+          id: evilId,
+          name: '<img src=x onerror="window.__xssCustomName=1">',
+          contentType: 'text',
+          visible: true,
+          items: { text: '<img src=x onerror="window.__xssText=1">' }
+        }],
+        sectionOrder: ['basics', 'work', 'skills', 'cs:' + evilId],
+        visibleSections: { basics: true, work: true, skills: true, ['cs:' + evilId]: true }
+      }
+    }
+  }));
+  payload.__proto__ = { polluted: true };
+  await importJsonViaInput(doc, payload);
+  await sleep(120);
+
+  for (const k of ['xssName','xssLabel','xssUrl','xssImage','xssSummary','xssWork','xssPos','xssWorkUrl','xssWorkSummary','xssHighlight','xssSkill','xssKw','xssCustomName','xssText','xssId']) {
+    assert(win['__' + k] === undefined, `no script execution flag ${k}`);
+  }
+  assert(Object.prototype.polluted === undefined && win.Object.prototype.polluted === undefined, 'prototype not polluted');
+  const preview = qs(doc, '#resumePreview');
+  assertEqual(preview.querySelectorAll('[onclick], [onerror], [onload], [onmouseover]').length, 0, 'no inline handlers in rendered preview');
+  assertEqual(preview.querySelectorAll('script, iframe, object, embed').length, 0, 'no executable elements in preview');
+  assertEqual(preview.querySelectorAll('img[src="x"]').length, 0, 'no injected img[src=x]');
+  assertEqual(preview.querySelectorAll('img').length, 0, 'invalid javascript: image is rejected');
+  assertEqual(preview.querySelectorAll('a[href^="javascript:"]').length, 0, 'javascript: links are not emitted');
+  assert(preview.textContent.includes('<img src=x onerror='), 'malicious field is rendered as plain text');
+  assert(preview.textContent.includes('<script>window.__xssLabel=1</script>'), 'malicious label is rendered as plain text');
+
+  // Clicking a preview section still jumps to the editor via delegated handling.
+  const workSection = preview.querySelector('[data-preview-section="work"]');
+  click(workSection);
+  await sleep(50);
+  assert(doc.querySelector('.section-card[data-section="work"]').style.boxShadow !== '', 'preview click still jumps to editor');
+  const errs = getConsoleErrors(win).filter(e => !/favicon|Could not save/i.test(e));
+  assertEqual(errs.length, 0, 'no console errors from malicious import');
+});
+
+test('security: valid raster image URL is allowed and unsafe schemes become placeholder', async () => {
+  const { win, doc } = await createAppFrame();
+  const themeSel = qs(doc, '#variantTheme');
+  dispatchChange(themeSel, 'swiss-grid');
+  await sleep(120);
+  assert(qs(doc, '.pv-swiss-portrait-empty'), 'swiss starts with stand-in');
+
+  // Import a resume with a safe data:image/png URL.
+  const validPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lK3q6wAAAABJRU5ErkJggg==';
+  await importJsonViaInput(doc, { meta: { theme: 'swiss-grid' }, basics: { name: 'Photo Test', image: validPng }, work: [], education: [], skills: [], languages: [] });
+  await sleep(120);
+  const img = qs(doc, '.pv-swiss-portrait');
+  assertEqual(img.tagName, 'IMG', 'safe data image renders as img');
+  assert(img.getAttribute('src').startsWith('data:image/png;base64,'), 'data image src preserved');
+
+  // Import a resume with an unsafe image scheme -> placeholder, no img element.
+  await importJsonViaInput(doc, { meta: { theme: 'swiss-grid' }, basics: { name: 'Photo Test', image: 'javascript:alert(1),' }, work: [], education: [], skills: [], languages: [] });
+  await sleep(120);
+  assert(qs(doc, '.pv-swiss-portrait-empty'), 'unsafe image URL falls back to stand-in');
+  assertEqual(qs(doc, '#resumePreview').querySelectorAll('.pv-swiss-portrait-empty').length, 1, 'placeholder rendered');
+  assertEqual(qs(doc, '#resumePreview').querySelectorAll('img').length, 0, 'unsafe image not emitted');
+});
+
+test('security: storage quota failure is handled without breaking the editor', async () => {
+  const { win, doc } = await createAppFrame();
+  installConsoleCapture(win);
+  const originalSetItem = win.Storage.prototype.setItem;
+  win.Storage.prototype.setItem = function () { throw new win.DOMException('QuotaExceededError', 'QuotaExceededError'); };
+  try {
+    dispatchInput(qs(doc, '#variantTarget'), 'Quota Test');
+    await sleep(350);
+    const status = qs(doc, '#saveStatus');
+    assertIncludes(status.textContent, 'Save failed', 'save status communicates failure');
+    // app still responds to edits
+    dispatchInput(qs(doc, '#variantTarget'), 'Quota Test 2');
+    assertEqual(qs(doc, '#variantTarget').value, 'Quota Test 2', 'editor remains interactive after failed save');
+  } finally {
+    win.Storage.prototype.setItem = originalSetItem;
+  }
 });
 
 async function runAll() {

@@ -15,7 +15,7 @@ It is a WYSIWYG-ish CV editor that keeps structured data as the source of truth.
 - **Full JSON Resume sections** — Basics, Work, Volunteer, Education, Awards, Certificates, Publications, Skills, Languages, Interests, References, Projects, and Meta.
 - **Add/remove/reorder** — add entries to any list section, duplicate/remove entries, and reorder sections by dragging the section header (or use ↑/↓ buttons); entries use ↑/↓ buttons. While dragging sections, bodies collapse and the editor auto-scrolls near the edges; moving a section or entry keeps the moved item and the preview in view.
 - **Add section modal** — the fixed bottom-right `+` button opens a dialog to add built-in sections, custom sections or page breaks. The new section is inserted right after the section currently in view and scrolled into view.
-- **Theme/layout support** — Classic, Modern, Compact, Consultant, Harvard, Kendall (right rail), Sidebar (left rail), Sidebar Photo Strip, Sidebar Photo Full (no rail background, full-width portrait), Executive Slate (dark rail), Art School Modern (cream paper, display type, numbered sections), and Swiss Grid (grey rail, section rules, two-column timeline entries), plus colour schemes (blue, slate, mono, green, burgundy) and round/square photo shapes. Layout themes move content (e.g. left/right rail with portrait), not just colours.
+- **Theme/layout support** — Classic, Modern, Compact, Consultant, Harvard, Kendall (right rail), Stockholm (wide experience column + quiet right rail), Sidebar (left rail), Sidebar Photo Strip, Sidebar Photo Full (no rail background, full-width portrait), Executive Slate (dark rail), Art School Modern (cream paper, display type, numbered sections), and Swiss Grid (grey rail, section rules, two-column timeline entries), plus colour schemes (blue, slate, mono, green, burgundy) and round/square photo shapes. Layout themes move content (e.g. left/right rail with portrait), not just colours.
   - Each theme is defined in its own file under `themes/` (`sidebar.css`, `art-school-modern.css`, …). Colour and photo-shape choices are separate axes loaded last, so they win over a layout theme.
   - Photo-capable themes (Swiss Grid, Art School Modern, all Sidebar variants) reserve the same photo slot with a neutral stand-in block when `basics.image` is empty, so the layout never collapses or shifts.
 - **Custom sections & page breaks** — add a section with your own name and content type (freetext, time entries, education, projects, skills, certificates, languages, references, awards, publications, interests, volunteer), or insert a manual page break. A manual page break always starts the following content on a new printed page, even if the previous page is only partly full.
@@ -52,6 +52,10 @@ python3 -m http.server 8000
 - `meta.canonical`, `meta.version`, `meta.lastModified`, `meta.language` remain standard metadata. `meta` is editor/export metadata only and is never rendered as a CV body section.
 - Exported `resume.json` contains the resume plus the metadata above, so a single resume file restores the data and its theme/layout.
 - Exported DB is a portable backup of all local variants and app settings.
+
+## Security & privacy
+
+The editor treats imported JSON as untrusted data, escapes all rendered resume content, validates link/image schemes, uses delegated preview clicks instead of inline handlers, caps imports at 10 MB, and handles storage quota failures gracefully. See [SECURITY.md](SECURITY.md) for the review summary and limitations.
 
 ## DOM tests
 

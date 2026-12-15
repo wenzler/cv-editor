@@ -15,7 +15,7 @@
   const THEME_IDS = [
     'classic', 'modern', 'compact', 'consultant', 'harvard', 'kendall',
     'sidebar', 'sidebar-photo-strip', 'sidebar-photo-full', 'executive-slate',
-    'art-school-modern', 'swiss-grid'
+    'art-school-modern', 'swiss-grid', 'stockholm'
   ];
   const SIDEBAR_THEMES = ['sidebar', 'sidebar-photo-strip', 'sidebar-photo-full', 'executive-slate'];
   // Set while building the preview so section renderers can emit theme-specific
@@ -109,10 +109,21 @@
   }
 
   function externalHref(url) {
-    const u = nonEmpty(url);
+    const u = nonEmpty(url).replace(/[\u0000-\u001F\u007F]+/g, '');
     if (!u) return '';
     if (/^(https?:|mailto:|tel:)/i.test(u)) return u;
     return 'https://' + u.replace(/^\/+/, '');
+  }
+
+  // Only allow ordinary image URLs (http/https, relative paths or raster data
+  // URIs). This prevents javascript:/data:text/html etc. from reaching <img src>.
+  function safeImageSrc(url) {
+    const u = nonEmpty(url).replace(/[\u0000-\u001F\u007F]+/g, '');
+    if (!u) return '';
+    if (/^https?:\/\//i.test(u)) return u;
+    if (/^data:image\/(png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=\s]+$/i.test(u)) return u;
+    if (/^[a-z0-9._~%!$&'()*+,;=:@\/-]+$/i.test(u) && !/^[a-z][a-z0-9+.-]*:/i.test(u)) return u;
+    return '';
   }
 
   // ---------- Schema / section definitions ----------
@@ -480,7 +491,7 @@
   }
 
   const COLOR_IDS = ['blue', 'slate', 'mono', 'green', 'burgundy'];
-  const RAIL_THEMES = new Set([...SIDEBAR_THEMES, 'kendall', 'swiss-grid']);
+  const RAIL_THEMES = new Set([...SIDEBAR_THEMES, 'kendall', 'swiss-grid', 'stockholm']);
   const SWISS_SIDEBAR_TYPES = ['languages', 'skills', 'interests'];
   const SIDEBAR_DEFAULT_KEYS = ['skills', 'languages', 'interests', 'certificates', 'awards', 'references'];
 
@@ -517,6 +528,14 @@
     }
     if (theme === 'kendall') {
       return SIDEBAR_DEFAULT_KEYS.includes(key) ? 'sidebar' : 'main';
+    }
+    if (theme === 'stockholm') {
+      if (['skills', 'languages', 'interests'].includes(key)) return 'sidebar';
+      if (key.startsWith('cs:')) {
+        const cs = getCustomSectionByKey(v, key);
+        if (cs && ['skills', 'languages', 'interests'].includes(cs.contentType)) return 'sidebar';
+      }
+      return 'main';
     }
     return 'main';
   }
@@ -731,11 +750,19 @@
     if (IS_RENDER_MODE) return;
     const v = activeVariant();
     if (v) syncResumeMetaFields(v);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
     const s = $('saveStatus');
-    if (s) {
-      s.textContent = 'Saved locally';
-      s.classList.remove('saving');
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      if (s) {
+        s.textContent = 'Saved locally';
+        s.classList.remove('saving');
+      }
+    } catch (e) {
+      console.warn('Could not save locally (storage may be full).', e);
+      if (s) {
+        s.textContent = 'Save failed (storage full?)';
+        s.classList.add('saving');
+      }
     }
   }
   const persist = debounce(persistNow, 250);
@@ -804,8 +831,14 @@
     return String(name || 'resume').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'resume';
   }
 
+  const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+
   async function handleImportFile(file) {
     if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      alert('File is too large (maximum 10 MB).');
+      return;
+    }
     let parsed;
     try {
       parsed = JSON.parse(await file.text());
@@ -1807,6 +1840,7 @@
     const basics = isObj(resume.basics) ? resume.basics : {};
     const location = isObj(basics.location) ? basics.location : {};
     const profiles = Array.isArray(basics.profiles) ? basics.profiles : [];
+    const photoSrc = safeImageSrc(basics.image);
 
     const contactParts = [];
     if (nonEmpty(basics.email)) contactParts.push(`<a href="mailto:${escapeHtml(basics.email)}">${escapeHtml(basics.email)}</a>`);
@@ -1853,13 +1887,13 @@
 
     const portraitPlaceholderSvg = `<svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><circle cx="32" cy="22" r="11"/><path d="M11 58c1.8-13.5 10.2-21 21-21s19.2 7.5 21 21H11Z"/></svg>`;
     const artPlate = v.theme === 'art-school-modern'
-      ? (nonEmpty(basics.image)
-        ? `<figure class="pv-art-plate"><img class="pv-art-photo" src="${escapeHtml(basics.image)}" alt="Portrait of ${escapeHtml(basics.name || 'candidate')}"><figcaption>Portrait</figcaption></figure>`
+      ? (photoSrc
+        ? `<figure class="pv-art-plate"><img class="pv-art-photo" src="${escapeHtml(photoSrc)}" alt="Portrait of ${escapeHtml(basics.name || 'candidate')}"><figcaption>Portrait</figcaption></figure>`
         : `<figure class="pv-art-plate pv-art-plate-empty"><div class="pv-art-photo pv-art-photo-placeholder" role="img" aria-label="Portrait placeholder">${portraitPlaceholderSvg}</div><figcaption>Portrait</figcaption></figure>`)
       : '';
 
     const headerHtml = `
-      <div class="pv-header" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
+      <div class="pv-header" data-preview-section="basics">
         <div class="pv-name-block">
           <h1 class="pv-name">${escapeHtml(basics.name || 'Your Name')}</h1>
           ${nonEmpty(basics.label) ? `<p class="pv-label">${escapeHtml(basics.label)}</p>` : ''}
@@ -1922,14 +1956,14 @@
         ? `<section class="pv-swiss-side-section"><h2 class="pv-swiss-side-title">Links</h2><div class="pv-swiss-side-value">${linkItems.join('<br>')}</div></section>`
         : '';
 
-      const portrait = nonEmpty(basics.image)
-        ? `<img class="pv-swiss-portrait" src="${escapeHtml(basics.image)}" alt="Portrait of ${escapeHtml(basics.name || 'candidate')}">`
+      const portrait = photoSrc
+        ? `<img class="pv-swiss-portrait" src="${escapeHtml(photoSrc)}" alt="Portrait of ${escapeHtml(basics.name || 'candidate')}">`
         : `<div class="pv-swiss-portrait pv-swiss-portrait-empty" role="img" aria-label="Portrait placeholder">${portraitPlaceholderSvg}</div>`;
 
       return `
         <div class="pv-swiss-print-rail" aria-hidden="true"></div>
         <div class="pv-swiss-grid-layout">
-          <aside class="pv-swiss-rail" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
+          <aside class="pv-swiss-rail" data-preview-section="basics">
             ${portrait}
             <div class="pv-swiss-rail-panel">
               ${addressLines.length ? `<div class="pv-swiss-contact-card"><span class="pv-swiss-contact-icon">${iconAddress}</span><div class="pv-swiss-address">${addressLines.map(nl2br).join('<br>')}</div></div>` : ''}
@@ -1942,7 +1976,7 @@
             </div>
           </aside>
           <div class="pv-swiss-main">
-            <header class="pv-swiss-header" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
+            <header class="pv-swiss-header" data-preview-section="basics">
               <h1 class="pv-name">${escapeHtml(basics.name || 'Your Name')}</h1>
               ${nonEmpty(basics.label) ? `<p class="pv-label">${escapeHtml(basics.label)}</p>` : ''}
             </header>
@@ -1952,13 +1986,58 @@
         </div>`;
     }
 
+    // Stockholm-like: full-width masthead, wide experience column and a quiet
+    // right rail for skills/languages/interests (or whichever sections are tagged sidebar).
+    if (v.theme === 'stockholm') {
+      const sideKeys = visibleSectionKeys.filter(key => getSectionPlacement(v, key) === 'sidebar');
+      const sideSet = new Set(sideKeys);
+      const mainKeys = visibleSectionKeys.filter(key => !sideSet.has(key));
+      const contactItems = [];
+      if (loc) contactItems.push(`<li>${escapeHtml(loc)}</li>`);
+      if (nonEmpty(basics.email)) contactItems.push(`<li><a href="mailto:${escapeHtml(basics.email)}">${escapeHtml(basics.email)}</a></li>`);
+      if (nonEmpty(basics.phone)) contactItems.push(`<li><a href="tel:${escapeHtml(basics.phone)}">${escapeHtml(basics.phone)}</a></li>`);
+      if (nonEmpty(basics.url)) {
+        contactItems.push(`<li><a href="${escapeHtml(externalHref(basics.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(basics.url)}</a></li>`);
+      }
+      for (const p of profiles.filter(hasValue)) {
+        const label = nonEmpty(p.network) ? p.network : (nonEmpty(p.url) ? p.url : 'Profile');
+        const display = nonEmpty(p.username) ? `${label} · ${p.username}` : label;
+        const href = nonEmpty(p.url) ? externalHref(p.url) : '';
+        contactItems.push(href
+          ? `<li><a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(display)}</a></li>`
+          : `<li>${escapeHtml(display)}</li>`);
+      }
+      const stockholmPhoto = photoSrc
+        ? `<img class="pv-stockholm-photo" src="${escapeHtml(photoSrc)}" alt="Portrait of ${escapeHtml(basics.name || 'candidate')}">`
+        : '';
+      const stockholmSummary = nonEmpty(basics.summary)
+        ? `<p class="pv-stockholm-summary">${nl2br(basics.summary)}</p>`
+        : '';
+      const rail = sideKeys.length
+        ? `<aside class="pv-stockholm-rail" data-preview-section="basics">${renderMainSections(sideKeys)}</aside>`
+        : '';
+      const layoutClass = sideKeys.length ? 'pv-stockholm-layout' : 'pv-stockholm-layout pv-stockholm-single';
+      return `
+        <header class="pv-stockholm-header" data-preview-section="basics">
+          ${stockholmPhoto}
+          <h1 class="pv-name">${escapeHtml(basics.name || 'Your Name')}</h1>
+          ${nonEmpty(basics.label) ? `<p class="pv-label">${escapeHtml(basics.label)}</p>` : ''}
+          ${contactItems.length ? `<ul class="pv-stockholm-contact">${contactItems.join('')}</ul>` : ''}
+          ${stockholmSummary}
+        </header>
+        <div class="${layoutClass}">
+          <div class="pv-stockholm-main">${renderMainSections(mainKeys)}</div>
+          ${rail}
+        </div>`;
+    }
+
     // Sidebar layout: photo/contact/skills/languages/interests in left rail, rest in main column.
     if (SIDEBAR_THEMES.includes(v.theme)) {
       const side = visibleSectionKeys.filter(k => getSectionPlacement(v, k) === 'sidebar');
       const sideSet = new Set(side);
       const main = visibleSectionKeys.filter(k => !sideSet.has(k));
       const photoShapeClass = v.photoShape === 'square' ? 'photo-square' : 'photo-round';
-      const photo = nonEmpty(basics.image) ? `<img class="pv-photo ${photoShapeClass}" src="${escapeHtml(basics.image)}" alt="Profile photo">` : `<div class="pv-photo pv-photo-placeholder ${photoShapeClass}" aria-hidden="true">${escapeHtml((basics.name || 'U').trim().charAt(0).toUpperCase())}</div>`;
+      const photo = photoSrc ? `<img class="pv-photo ${photoShapeClass}" src="${escapeHtml(photoSrc)}" alt="Profile photo">` : `<div class="pv-photo pv-photo-placeholder ${photoShapeClass}" aria-hidden="true">${escapeHtml((basics.name || 'U').trim().charAt(0).toUpperCase())}</div>`;
       const contactList = [];
       if (nonEmpty(basics.email)) contactList.push(`<li><span class="pv-k">Email</span><a href="mailto:${escapeHtml(basics.email)}">${escapeHtml(basics.email)}</a></li>`);
       if (nonEmpty(basics.phone)) contactList.push(`<li><span class="pv-k">Phone</span><span>${escapeHtml(basics.phone)}</span></li>`);
@@ -1972,7 +2051,7 @@
       }
       return `
         <div class="pv-sidebar-layout">
-          <aside class="pv-sidebar" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
+          <aside class="pv-sidebar" data-preview-section="basics">
             ${photo}
             <div class="pv-sidebar-name">
               <div class="pv-sidebar-name-text">${escapeHtml(basics.name || 'Your Name')}</div>
@@ -1982,7 +2061,7 @@
             ${renderMainSections(side)}
           </aside>
           <div class="pv-main">
-            <div class="pv-main-header" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
+            <div class="pv-main-header" data-preview-section="basics">
               <h1 class="pv-name">${escapeHtml(basics.name || 'Your Name')}</h1>
               ${nonEmpty(basics.label) ? `<p class="pv-label">${escapeHtml(basics.label)}</p>` : ''}
             </div>
@@ -2012,7 +2091,7 @@
         ${headerHtml}
         <div class="pv-kendall-layout">
           <div class="pv-main">${summaryHtml}${renderMainSections(main)}</div>
-          <aside class="pv-kendall-rail" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
+          <aside class="pv-kendall-rail" data-preview-section="basics">
             ${contactList.length ? `<section class="pv-side-section"><h2 class="pv-side-title">Contact</h2><ul class="pv-contact-list">${contactList.join('')}</ul></section>` : ''}
             ${renderMainSections(side)}
           </aside>
@@ -2026,7 +2105,7 @@
   function renderBlockSectionTable({ key, title, inner }) {
     // Single-block section (summary / freetext) rendered as a table so its title repeats on page breaks.
     return `
-      <section class="pv-section" data-preview-section="${escapeHtml(key)}" onclick="window.__cvJumpTo('${escapeHtml(key)}')" title="Click to edit in the editor">
+      <section class="pv-section" data-preview-section="${escapeHtml(key)}" title="Click to edit in the editor">
         <table class="pv-section-table">
           <thead class="pv-section-head"><tr><th><h2 class="pv-section-title">${title}</h2></th></tr></thead>
           <tbody><tr class="pv-section-row"><td>${inner}</td></tr></tbody>
@@ -2043,7 +2122,7 @@
       return `<tr class="pv-section-row"><td>${inner}</td></tr>`;
     }).join('');
     return `
-      <section class="pv-section" data-preview-section="${escapeHtml(key)}" onclick="window.__cvJumpTo('${escapeHtml(key)}')" title="Click to edit in the editor">
+      <section class="pv-section" data-preview-section="${escapeHtml(key)}" title="Click to edit in the editor">
         <table class="pv-section-table">
           <thead class="pv-section-head"><tr><th><h2 class="pv-section-title">${title}</h2></th></tr></thead>
           <tbody>${rows}</tbody>
@@ -2221,6 +2300,31 @@
         </div>`;
     }
 
+    if (renderLayoutTheme === 'stockholm') {
+      const metaText = [
+        location,
+        description,
+        hasRoles ? `Roles: ${roles.filter(nonEmpty).join(', ')}` : ''
+      ].filter(nonEmpty).join(' · ');
+      const subLine = subHtml
+        ? (link
+          ? `<a class="pv-stockholm-item-sub" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${subHtml}</a>`
+          : `<span class="pv-stockholm-item-sub">${subHtml}</span>`)
+        : '';
+      return `
+        <div class="pv-item pv-stockholm-item">
+          <div class="pv-stockholm-item-head">
+            <div class="pv-stockholm-item-title">${titleHtml}</div>
+            ${nonEmpty(date) ? `<div class="pv-stockholm-item-date">${escapeHtml(date)}</div>` : ''}
+          </div>
+          ${subLine}
+          ${metaText ? `<div class="pv-stockholm-item-meta">${escapeHtml(metaText)}</div>` : ''}
+          ${nonEmpty(summary) ? `<div class="pv-stockholm-item-summary">${nl2br(summary)}</div>` : ''}
+          ${hasHighlights ? `<ul class="pv-stockholm-highlights">${highlights.filter(nonEmpty).map(h => `<li>${nl2br(h)}</li>`).join('')}</ul>` : ''}
+          ${hasKeywords ? `<div class="pv-stockholm-keywords">${keywords.filter(nonEmpty).map(escapeHtml).join(' · ')}</div>` : ''}
+        </div>`;
+    }
+
     return `
       <div class="pv-item">
         <div class="pv-item-header">
@@ -2244,6 +2348,14 @@
   function renderSkillItem(it) {
     const keywords = Array.isArray(it.keywords) ? it.keywords.filter(nonEmpty) : [];
     if (!nonEmpty(it.name) && !keywords.length) return '';
+    if (renderLayoutTheme === 'stockholm') {
+      const meta = [it.level, ...keywords].filter(nonEmpty).map(escapeHtml).join(' · ');
+      return `
+        <div class="pv-stockholm-skill">
+          <div class="pv-stockholm-skill-name">${escapeHtml(it.name || '')}</div>
+          ${meta ? `<div class="pv-stockholm-skill-meta">${meta}</div>` : ''}
+        </div>`;
+    }
     return `
       <div class="pv-skill">
         <div class="pv-skill-name">${escapeHtml(it.name || '')}${nonEmpty(it.level) ? ` <span class="pv-skill-level">(${escapeHtml(it.level)})</span>` : ''}</div>
@@ -2253,6 +2365,13 @@
 
   function renderLanguageItem(it) {
     if (!nonEmpty(it.language) && !nonEmpty(it.fluency)) return '';
+    if (renderLayoutTheme === 'stockholm') {
+      return `
+        <div class="pv-stockholm-skill">
+          <div class="pv-stockholm-skill-name">${escapeHtml(it.language || '')}</div>
+          ${nonEmpty(it.fluency) ? `<div class="pv-stockholm-skill-meta">${escapeHtml(it.fluency)}</div>` : ''}
+        </div>`;
+    }
     return `
       <div class="pv-skill pv-language">
         <span class="pv-skill-name">${escapeHtml(it.language || '')}</span>
@@ -2428,7 +2547,7 @@
           let els = [];
           try { els = [...preview.querySelectorAll(`[data-preview-section="${CSS.escape(key)}"]`)]; } catch (e) { els = []; }
           for (const el of els) {
-            if (el.matches('.pv-swiss-rail, .pv-sidebar, .pv-kendall-rail')) continue;
+            if (el.matches('.pv-swiss-rail, .pv-sidebar, .pv-kendall-rail, .pv-stockholm-rail')) continue;
             const r = el.getBoundingClientRect();
             if ((r.width === 0 && r.height === 0) || r.right <= left || r.left >= right || r.bottom <= top || r.top >= bottom) continue;
             if (r.top <= top + 12 && r.bottom > top) {
@@ -2705,6 +2824,18 @@
     previewPanel.addEventListener('wheel', () => { previewUserScrolledAt = Date.now(); }, { passive: true });
     previewPanel.addEventListener('touchstart', () => { previewUserScrolledAt = Date.now(); }, { passive: true });
     previewPanel.addEventListener('pointerdown', () => { previewUserScrolledAt = Date.now(); });
+
+    // Delegate preview section clicks (no inline handlers in rendered HTML).
+    const resumePreviewEl = $('resumePreview');
+    if (resumePreviewEl) {
+      resumePreviewEl.addEventListener('click', (e) => {
+        if (e.target.closest('a, button, input, textarea, select')) return;
+        const sec = e.target.closest('[data-preview-section]');
+        if (sec && typeof window.__cvJumpTo === 'function') {
+          window.__cvJumpTo(sec.dataset.previewSection);
+        }
+      });
+    }
 
     // jump from preview to editor
     window.__cvJumpTo = (key) => {

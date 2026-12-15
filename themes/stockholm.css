@@ -1,0 +1,274 @@
+/* Stockholm — an airy modern resume with a wide experience column and a
+   quiet right rail for concise supporting details. Inspired by
+   jsonresume-theme-stockholm (Figtree, blue-grey ink, fine rules). */
+.resume-preview.theme-stockholm {
+  --accent: #235970;
+  --accent-soft: #edf4f6;
+  --heading-font: Figtree, "Segoe UI", Arial, sans-serif;
+  --body-font: Figtree, "Segoe UI", Arial, sans-serif;
+  --name-size: 2.5rem;
+  --section-title-size: 1.125rem;
+  --body-size: 1rem;
+  --line: 1.6;
+  --section-gap: 2rem;
+
+  --stockholm-ink: #23323a;
+  --stockholm-mute: #4d626e;
+  --stockholm-rule: #c7d7dd;
+  --stockholm-rule: color-mix(in srgb, var(--accent) 25%, #ffffff);
+
+  color: var(--stockholm-ink);
+  background: #ffffff;
+  padding: 2.5rem 2.75rem;
+}
+
+/* ===== Masthead ===== */
+.theme-stockholm .pv-stockholm-header {
+  position: relative;
+  padding-bottom: 1.6rem;
+  margin-bottom: 1.9rem;
+  border-bottom: 1px solid var(--stockholm-rule);
+  cursor: pointer;
+}
+.theme-stockholm .pv-stockholm-header .pv-name {
+  margin: 0;
+  font-family: var(--heading-font);
+  font-size: var(--name-size);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+  color: var(--stockholm-ink);
+  text-wrap: balance;
+}
+.theme-stockholm .pv-stockholm-header .pv-label {
+  margin: 9px 0 0;
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--accent);
+}
+.theme-stockholm .pv-stockholm-photo {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  float: right;
+  margin: 0 0 12px 20px;
+  border-radius: 50%;
+  border: 0;
+  background: #e5eaed;
+}
+.theme-stockholm .pv-stockholm-contact {
+  list-style: none;
+  margin: 15px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: .875rem;
+  color: var(--stockholm-mute);
+}
+.theme-stockholm .pv-stockholm-contact a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.theme-stockholm .pv-stockholm-contact a:hover { color: var(--accent); }
+.theme-stockholm .pv-stockholm-summary {
+  margin: 22px 0 0;
+  max-width: 75ch;
+  color: var(--stockholm-ink);
+  white-space: normal;
+}
+
+/* ===== Two columns: wide main + quiet right rail ===== */
+.theme-stockholm .pv-stockholm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, .34fr);
+  gap: 38px;
+  align-items: start;
+}
+.theme-stockholm .pv-stockholm-layout.pv-stockholm-single { grid-template-columns: minmax(0, 1fr); }
+.theme-stockholm .pv-stockholm-main,
+.theme-stockholm .pv-stockholm-rail { min-width: 0; }
+.theme-stockholm .pv-stockholm-rail {
+  border-left: 1px solid var(--stockholm-rule);
+  padding-left: 24px;
+  font-size: .9375rem;
+}
+
+/* ===== Sections ===== */
+.theme-stockholm .pv-section {
+  margin: 2rem 0 0;
+  padding: 0;
+  border-radius: 0;
+  cursor: default;
+}
+.theme-stockholm .pv-section:hover { background: transparent; box-shadow: none; }
+.theme-stockholm .pv-stockholm-main .pv-section:first-child,
+.theme-stockholm .pv-stockholm-rail .pv-section:first-child { margin-top: 0; }
+.theme-stockholm .pv-section-title {
+  margin: 0 0 13px;
+  padding: 0;
+  border: 0;
+  font-family: var(--heading-font);
+  font-size: var(--section-title-size);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--accent);
+  text-wrap: balance;
+}
+.theme-stockholm .pv-stockholm-rail .pv-section-title { font-size: 1rem; }
+.theme-stockholm .pv-section-title::after { display: none; }
+.theme-stockholm .pv-section-row > td { padding-bottom: 1.45rem; }
+.theme-stockholm .pv-section-row:last-child > td { padding-bottom: 0; }
+
+/* ===== Main entries ===== */
+.theme-stockholm .pv-stockholm-main .pv-stockholm-item { margin: 0; }
+.theme-stockholm .pv-stockholm-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 18px;
+  flex-wrap: wrap;
+}
+.theme-stockholm .pv-stockholm-item-title {
+  margin: 0;
+  flex: 1 1 190px;
+  font-weight: 700;
+  font-size: 1em;
+  line-height: 1.4;
+  color: var(--stockholm-ink);
+}
+.theme-stockholm .pv-stockholm-item-date {
+  margin: 0;
+  font-size: .88em;
+  color: var(--stockholm-mute);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.theme-stockholm a.pv-stockholm-item-sub,
+.theme-stockholm .pv-stockholm-item-sub {
+  display: block;
+  margin: 3px 0 0;
+  color: var(--stockholm-mute);
+  text-decoration: none;
+  font-weight: 400;
+}
+.theme-stockholm a.pv-stockholm-item-sub:hover { color: var(--accent); }
+.theme-stockholm .pv-stockholm-item-meta {
+  margin: 2px 0 0;
+  color: var(--stockholm-mute);
+  font-size: .93em;
+}
+.theme-stockholm .pv-stockholm-item-summary {
+  margin: 7px 0 0;
+  color: var(--stockholm-ink);
+  white-space: normal;
+}
+.theme-stockholm .pv-stockholm-highlights {
+  margin: 8px 0 0;
+  padding-left: 19px;
+}
+.theme-stockholm .pv-stockholm-highlights li {
+  margin-top: 3px;
+  padding-left: 2px;
+}
+.theme-stockholm .pv-stockholm-keywords {
+  margin: 7px 0 0;
+  color: var(--stockholm-mute);
+  font-size: .93em;
+}
+
+/* Generic entries (references/custom text) in the main column */
+.theme-stockholm .pv-stockholm-main .pv-item-title { font-weight: 700; line-height: 1.4; }
+.theme-stockholm .pv-stockholm-main .pv-item-summary { margin-top: 7px; }
+.theme-stockholm .pv-stockholm-main .pv-item-meta { color: var(--stockholm-mute); }
+
+/* ===== Right rail: skills / languages / interests ===== */
+.theme-stockholm .pv-stockholm-rail .pv-section-row > td { padding-bottom: 10px; }
+.theme-stockholm .pv-stockholm-rail .pv-section-row:last-child > td { padding-bottom: 0; }
+.theme-stockholm .pv-stockholm-skill { break-inside: avoid; }
+.theme-stockholm .pv-stockholm-skill-name {
+  font-weight: 700;
+  color: var(--stockholm-ink);
+}
+.theme-stockholm .pv-stockholm-skill-meta {
+  margin-top: 2px;
+  color: var(--stockholm-mute);
+  font-size: .93em;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.theme-stockholm .pv-stockholm-rail .pv-item { margin-bottom: 10px; }
+.theme-stockholm .pv-stockholm-rail .pv-item:last-child { margin-bottom: 0; }
+
+@media screen and (max-width: 760px) {
+  .theme-stockholm .pv-stockholm-layout { display: block; }
+  .theme-stockholm .pv-stockholm-rail {
+    margin-top: 1.9rem;
+    padding-top: 1.5rem;
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--stockholm-rule);
+  }
+}
+
+@media print {
+  .resume-preview.theme-stockholm {
+    --name-size: 27pt;
+    --section-title-size: 12pt;
+    --body-size: 10.5pt;
+    --line: 1.4;
+    background: #ffffff !important;
+  }
+  .resume-preview.theme-stockholm .pv-stockholm-header {
+    margin-bottom: 6mm;
+    padding-bottom: 4mm;
+    break-inside: avoid;
+  }
+  .resume-preview.theme-stockholm .pv-stockholm-header .pv-name { font-size: 27pt; }
+  .resume-preview.theme-stockholm .pv-stockholm-header .pv-label { margin-top: 2mm; font-size: 12pt; }
+  .resume-preview.theme-stockholm .pv-stockholm-contact { margin-top: 3.5mm; font-size: 9pt; gap: 1mm 4mm; }
+  .resume-preview.theme-stockholm .pv-stockholm-summary { margin-top: 5mm; max-width: none; }
+  .resume-preview.theme-stockholm .pv-stockholm-photo { width: 22mm; height: 22mm; margin: 0 0 3mm 5mm; }
+  .resume-preview.theme-stockholm .pv-stockholm-layout {
+    display: table !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse;
+  }
+  .resume-preview.theme-stockholm .pv-stockholm-layout.pv-stockholm-single { display: block !important; }
+  .resume-preview.theme-stockholm .pv-stockholm-main {
+    display: table-cell !important;
+    vertical-align: top !important;
+    width: 67% !important;
+    padding-right: 7mm !important;
+  }
+  .resume-preview.theme-stockholm .pv-stockholm-single .pv-stockholm-main {
+    display: block !important;
+    width: auto !important;
+    padding-right: 0 !important;
+  }
+  .resume-preview.theme-stockholm .pv-stockholm-rail {
+    display: table-cell !important;
+    vertical-align: top !important;
+    width: 33% !important;
+    border-left: 1px solid var(--stockholm-rule);
+    padding-left: 5mm !important;
+    font-size: 9.5pt;
+  }
+  .resume-preview.theme-stockholm .pv-section { margin-top: 6mm; }
+  .resume-preview.theme-stockholm .pv-stockholm-main .pv-section:first-child,
+  .resume-preview.theme-stockholm .pv-stockholm-rail .pv-section:first-child { margin-top: 0; }
+  .resume-preview.theme-stockholm .pv-section-title { margin-bottom: 3mm; font-size: 12pt; break-after: avoid; }
+  .resume-preview.theme-stockholm .pv-stockholm-rail .pv-section-title { font-size: 10pt; }
+  .resume-preview.theme-stockholm .pv-section-row > td { padding-bottom: 4mm; }
+  .resume-preview.theme-stockholm .pv-stockholm-rail .pv-section-row > td { padding-bottom: 2.5mm; }
+  .resume-preview.theme-stockholm .pv-stockholm-item-head { break-inside: avoid; break-after: avoid; }
+  .resume-preview.theme-stockholm .pv-stockholm-item-sub { margin-top: 1mm; }
+  .resume-preview.theme-stockholm .pv-stockholm-item-summary { margin-top: 2mm; }
+  .resume-preview.theme-stockholm .pv-stockholm-highlights { margin-top: 2mm; }
+  .resume-preview.theme-stockholm .pv-stockholm-skill { break-inside: avoid; }
+}
