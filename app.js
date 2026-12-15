@@ -1066,7 +1066,7 @@
     card.addEventListener('dragend', () => { card.classList.remove('dragging'); stopDragAutoScroll(); });
     card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drag-over'); });
     card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
-    card.addEventListener('drop', (e) => { e.preventDefault(); card.classList.remove('drag-over'); stopDragAutoScroll(); const fromKey=e.dataTransfer.getData('text/plain'); if(!fromKey||fromKey===key) return; reorderSection(fromKey, key); });
+    card.addEventListener('drop', (e) => { e.preventDefault(); card.classList.remove('drag-over'); stopDragAutoScroll(); const fromKey=e.dataTransfer.getData('text/plain'); if(!fromKey||fromKey===key) return; reorderSection(fromKey, key, { pin: 'target' }); });
 
     const header = document.createElement('div');
     header.className = 'section-header';
@@ -1150,13 +1150,13 @@
     list.className = 'entry-list';
     wrap.appendChild(list);
 
-    function emit(followIdx, { focus = false } = {}) {
+    function emit(followIdx, { focus = false, pinTop = null } = {}) {
       cs.items = [...items];
       syncCustomStore(v);
       persistAndRenderPreview();
       persistNow();
       rerender();
-      followEntryCard(list, followIdx, 'cs:' + cs.id, { focus });
+      followEntryCard(list, followIdx, 'cs:' + cs.id, { focus, pinTop });
     }
 
     function rerender() {
@@ -1170,8 +1170,18 @@
         h4.textContent = entryTitle(def, item, idx);
         const controls = document.createElement('div');
         controls.className = 'entry-controls';
-        const up = iconBtn('↑', 'Move up', () => { if (idx===0) return; [items[idx-1],items[idx]]=[items[idx],items[idx-1]]; emit(idx - 1); });
-        const down = iconBtn('↓', 'Move down', () => { if (idx>=items.length-1) return; [items[idx+1],items[idx]]=[items[idx],items[idx+1]]; emit(idx + 1); });
+        const up = iconBtn('↑', 'Move up', () => {
+          if (idx===0) return;
+          const pinTop = card.getBoundingClientRect().top;
+          [items[idx-1],items[idx]]=[items[idx],items[idx-1]];
+          emit(idx - 1, { pinTop });
+        });
+        const down = iconBtn('↓', 'Move down', () => {
+          if (idx>=items.length-1) return;
+          const pinTop = card.getBoundingClientRect().top;
+          [items[idx+1],items[idx]]=[items[idx],items[idx+1]];
+          emit(idx + 1, { pinTop });
+        });
         const dup = iconBtn('Duplicate', 'Duplicate entry', () => { items.splice(idx+1,0,clone(item)); emit(idx + 1); }, 'btn btn-small');
         const remove = iconBtn('Remove', 'Remove entry', () => { items.splice(idx,1); emit(Math.min(idx, items.length - 1)); }, 'btn btn-small btn-alert');
         controls.append(up,down,dup,remove);
@@ -1225,7 +1235,7 @@
       stopDragAutoScroll();
       const fromKey = e.dataTransfer.getData('text/plain');
       if (!fromKey || fromKey === def.key) return;
-      reorderSection(fromKey, def.key);
+      reorderSection(fromKey, def.key, { pin: 'target' });
     });
 
     const header = document.createElement('div');
@@ -1333,11 +1343,22 @@
     const targetIdx = idx + dir;
     if (idx < 0 || targetIdx < 0 || targetIdx >= visibleKeys.length) return;
     const targetKey = visibleKeys[targetIdx];
-    reorderSection(key, targetKey);
+    reorderSection(key, targetKey, { pin: 'self' });
   }
 
-  function reorderSection(fromKey, toKey) {
+  function reorderSection(fromKey, toKey, { pin = 'self' } = {}) {
     const v = activeVariant();
+    // Capture the viewport position we want the moved card to keep after the
+    // reorder. Pinning it under the cursor makes repeated up/down clicks keep
+    // moving the same section instead of toggling with the swapped neighbour.
+    let desiredTop = null;
+    try {
+      const cardSel = (k) => `.section-card[data-section="${CSS.escape(k)}"]`;
+      const anchorCard = pin === 'target'
+        ? document.querySelector(cardSel(toKey))
+        : document.querySelector(cardSel(fromKey));
+      if (anchorCard) desiredTop = anchorCard.getBoundingClientRect().top;
+    } catch (e) {}
     const order = [...v.sectionOrder];
     const from = order.indexOf(fromKey);
     const to = order.indexOf(toKey);
@@ -1349,7 +1370,7 @@
     persistNow();
     renderAll();
     // Follow the moved section so its new position stays in view.
-    followSectionInEditor(fromKey, { highlight: true });
+    followSectionInEditor(fromKey, { highlight: true, top: desiredTop });
   }
 
   function toggleSectionVisible(key, visible) {
@@ -1378,11 +1399,20 @@
     followSectionInEditor(key, { highlight: true });
   }
 
-  function followSectionInEditor(key, { highlight = false, behavior = 'smooth' } = {}) {
+  function followSectionInEditor(key, { highlight = false, behavior = 'smooth', top = null } = {}) {
     requestAnimationFrame(() => {
       const el = document.querySelector(`.section-card[data-section="${CSS.escape(key)}"]`);
       if (!el) return;
-      el.scrollIntoView({ behavior, block: 'nearest' });
+      if (Number.isFinite(top)) {
+        const panel = document.querySelector('.editor-panel');
+        if (panel) {
+          const pr = panel.getBoundingClientRect();
+          const targetTop = Math.max(pr.top + 4, Math.min(top, pr.bottom - 56));
+          panel.scrollTop += el.getBoundingClientRect().top - targetTop;
+        }
+      } else {
+        el.scrollIntoView({ behavior, block: 'nearest' });
+      }
       if (highlight) {
         el.style.boxShadow = '0 0 0 3px #bfdbfe';
         setTimeout(() => { el.style.boxShadow = ''; }, 900);
@@ -1600,12 +1630,12 @@
     list.className = 'entry-list';
     wrap.appendChild(list);
 
-    function emit(followIdx, { focus = false } = {}) {
+    function emit(followIdx, { focus = false, pinTop = null } = {}) {
       v.resume[def.key] = [...items];
       persistAndRenderPreview();
       persistNow();
       rerender();
-      followEntryCard(list, followIdx, def.key, { focus });
+      followEntryCard(list, followIdx, def.key, { focus, pinTop });
     }
 
     function rerender() {
@@ -1636,9 +1666,10 @@
           const fromSection = e.dataTransfer.getData('text/entry-section');
           const fromIdx = Number(e.dataTransfer.getData('text/entry-index'));
           if (fromSection !== def.key || Number.isNaN(fromIdx) || fromIdx === idx) return;
+          const pinTop = card.getBoundingClientRect().top;
           const [moved] = items.splice(fromIdx, 1);
           items.splice(idx, 0, moved);
-          emit(idx);
+          emit(idx, { pinTop });
         });
 
         const header = document.createElement('div');
@@ -1648,8 +1679,18 @@
         const controls = document.createElement('div');
         controls.className = 'entry-controls';
 
-        const up = iconBtn('↑', 'Move up', () => { if (idx === 0) return; [items[idx-1], items[idx]] = [items[idx], items[idx-1]]; emit(idx - 1); });
-        const down = iconBtn('↓', 'Move down', () => { if (idx >= items.length-1) return; [items[idx+1], items[idx]] = [items[idx], items[idx+1]]; emit(idx + 1); });
+        const up = iconBtn('↑', 'Move up', () => {
+          if (idx === 0) return;
+          const pinTop = card.getBoundingClientRect().top;
+          [items[idx-1], items[idx]] = [items[idx], items[idx-1]];
+          emit(idx - 1, { pinTop });
+        });
+        const down = iconBtn('↓', 'Move down', () => {
+          if (idx >= items.length-1) return;
+          const pinTop = card.getBoundingClientRect().top;
+          [items[idx+1], items[idx]] = [items[idx], items[idx+1]];
+          emit(idx + 1, { pinTop });
+        });
         const dup = iconBtn('Duplicate', 'Duplicate entry', () => { items.splice(idx + 1, 0, clone(item)); emit(idx + 1); }, 'btn btn-small');
         const remove = iconBtn('Remove', 'Remove entry', () => { items.splice(idx, 1); emit(Math.min(idx, items.length - 1)); }, 'btn btn-small btn-alert');
         controls.append(up, down, dup, remove);
@@ -1687,11 +1728,22 @@
     return wrap;
   }
 
-  function followEntryCard(list, index, sectionKey, { focus = false } = {}) {
+  function followEntryCard(list, index, sectionKey, { focus = false, pinTop = null } = {}) {
     if (!list || !Number.isInteger(index) || index < 0) return;
     const card = list.querySelectorAll('.entry-card')[index];
     if (!card) return;
-    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (Number.isFinite(pinTop)) {
+      const panel = document.querySelector('.editor-panel');
+      if (panel) {
+        const pr = panel.getBoundingClientRect();
+        const targetTop = Math.max(pr.top + 4, Math.min(pinTop, pr.bottom - 44));
+        panel.scrollTop += card.getBoundingClientRect().top - targetTop;
+      }
+    } else if (focus) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
     if (focus) {
       const firstInput = card.querySelector('input, textarea, select');
       if (firstInput) firstInput.focus({ preventScroll: true });

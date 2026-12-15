@@ -853,6 +853,74 @@ test('meta never printed: meta section absent from preview even when visibleSect
   assert(!preview.querySelector('.pv-meta-grid'), 'no meta grid in preview');
 });
 
+test('repeated section moves stay reliable (fresh DOM each move)', async () => {
+  const { win, doc } = await createAppFrame();
+  const getOrder = () => {
+    const v = activeVariant(getStorage(win));
+    return v.sectionOrder.filter(k => v.visibleSections[k]);
+  };
+  // Put maintenance card in the middle of the editor viewport so pinned follow
+  // can adjust scroll position in both directions.
+  const editorPanel = qs(doc, '.editor-panel');
+  {
+    const card0 = qs(doc, '.section-card[data-section="education"]');
+    const er = editorPanel.getBoundingClientRect();
+    const cr = card0.getBoundingClientRect();
+    // Align the card header near the top of the viewport (the card is taller
+    // than the panel, so centering would put its controls off-screen).
+    editorPanel.scrollTop += (cr.top - er.top) - 70;
+    await sleep(40);
+  }
+  let moved = 0;
+  for (let i = 0; i < 4; i++) {
+    const beforeOrder = getOrder();
+    const before = beforeOrder.indexOf('education');
+    if (before <= 0) break;
+    const card = qs(doc, '.section-card[data-section="education"]');
+    const up = [...card.querySelectorAll('button')].find(b => b.title === 'Move section up');
+    assert(up, `move up button exists on iteration ${i + 1}`);
+    const cardTop = card.getBoundingClientRect().top;
+    const btnRect = up.getBoundingClientRect();
+    const cx = btnRect.left + btnRect.width / 2;
+    const cy = btnRect.top + btnRect.height / 2;
+    click(up);
+    await sleep(160);
+    const afterOrder = getOrder();
+    const after = afterOrder.indexOf('education');
+    assertEqual(after, before - 1, `move ${i + 1} moves education up exactly one`);
+    const domKeys = qsa(doc, '#sectionsEditor .section-card').map(c => c.dataset.section);
+    assertEqual(domKeys.indexOf('education'), after, `DOM order matches after move ${i + 1}`);
+    const cardAfter = qs(doc, '.section-card[data-section="education"]');
+    const newTop = cardAfter.getBoundingClientRect().top;
+    assert(Math.abs(newTop - cardTop) < 12, `moved card stays pinned under cursor (before top=${cardTop}, after top=${newTop})`);
+    // A second physical click at the same coordinates must hit this same card's
+    // move-up button, not the section that swapped into its old slot.
+    const atPoint = doc.elementFromPoint(cx, cy);
+    const dbg = atPoint ? `${atPoint.tagName}.${atPoint.className} title=${atPoint.title} card=${atPoint.closest('.section-card')?.dataset.section}` : 'null';
+    assert(atPoint && atPoint.closest('.section-card[data-section="education"]'), `element under cursor remains the moved education card (at ${cx},${cy}: ${dbg}; cardTop ${cardTop}->${newTop})`);
+    assert(atPoint.title === 'Move section up', `element under cursor is still the same move-up button (${dbg})`);
+    moved++;
+  }
+  assert(moved >= 2, `expected at least two successful moves, got ${moved}`);
+
+  // Also verify moving a section down twice via fresh cards.
+  const orderBeforeDown = getOrder();
+  const eduBefore = orderBeforeDown.indexOf('education');
+  if (eduBefore >= 0 && eduBefore < orderBeforeDown.length - 1) {
+    for (let i = 0; i < 2; i++) {
+      const curOrder = getOrder();
+      const idx = curOrder.indexOf('education');
+      if (idx >= curOrder.length - 1) break;
+      const card = qs(doc, '.section-card[data-section="education"]');
+      const down = [...card.querySelectorAll('button')].find(b => b.title === 'Move section down');
+      assert(down, `move down button exists on down iteration ${i + 1}`);
+      click(down);
+      await sleep(140);
+      assertEqual(getOrder().indexOf('education'), idx + 1, `down move ${i + 1} moves education down exactly one`);
+    }
+  }
+});
+
 async function runAll() {
   const results = { tests: [], passed: 0, failed: 0, consoleErrors: [], startedAt: new Date().toISOString() };
   const only = new URLSearchParams(location.search).get('only');
