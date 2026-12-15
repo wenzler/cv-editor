@@ -1702,12 +1702,14 @@
         <div class="pv-swiss-grid-layout">
           <aside class="pv-swiss-rail" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
             ${portrait}
-            <div class="pv-swiss-rail-content">
+            <div class="pv-swiss-rail-panel">
               ${addressLines.length ? `<div class="pv-swiss-contact-card"><span class="pv-swiss-contact-icon">${iconAddress}</span><div class="pv-swiss-address">${addressLines.map(nl2br).join('<br>')}</div></div>` : ''}
               ${railContactLines.length ? `<div class="pv-swiss-contact">${railContactLines.join('')}</div>` : ''}
-              ${identityRows}
-              ${linksSection}
-              ${renderMainSections(sideKeys)}
+              <div class="pv-swiss-rail-rest">
+                ${identityRows}
+                ${linksSection}
+                ${renderMainSections(sideKeys)}
+              </div>
             </div>
           </aside>
           <div class="pv-swiss-main">
@@ -2058,7 +2060,7 @@
   .resume-preview:not(.theme-swiss-grid) { padding: var(--print-pad-x) var(--print-pad-x) var(--print-pad-bottom) !important; }
   .resume-preview.theme-kendall { padding-top: 0 !important; }
   .resume-preview.theme-swiss-grid .pv-swiss-main { padding-right: ${marginMm}mm !important; padding-bottom: ${bottom}mm !important; }
-  .resume-preview.theme-swiss-grid .pv-swiss-rail-content { padding-bottom: ${bottom}mm !important; }
+  .resume-preview.theme-swiss-grid .pv-swiss-rail-rest { padding-bottom: ${bottom}mm !important; }
 }`;
   }
 

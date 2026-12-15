@@ -44,7 +44,6 @@
   color: var(--swiss-ink);
   align-self: stretch;
 }
-.theme-swiss-grid .pv-swiss-rail-content { padding: 0 18px 24px 28px; }
 .theme-swiss-grid .pv-swiss-main { min-width: 0; padding: 34px 34px 28px 0; }
 
 /* ===== Portrait slot (blank when no image is supplied) ===== */
@@ -52,7 +51,7 @@
   display: block;
   width: 100%;
   height: var(--swiss-rail-w);
-  margin: 0 0 20px;
+  margin: 0;
   object-fit: cover;
   border: 0;
   border-radius: 0 !important;
@@ -61,13 +60,14 @@
 }
 .theme-swiss-grid .pv-swiss-portrait-empty { background: transparent; height: 0; margin: 0; }
 
-/* ===== Rail: address, contacts, personal data, side sections ===== */
+/* ===== Rail: address/contact white block, then grey rail content ===== */
+.theme-swiss-grid .pv-swiss-rail-panel { background: transparent; }
 .theme-swiss-grid .pv-swiss-contact-card {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  margin: 0 -18px 16px -28px;
-  padding: 14px 18px 14px 28px;
+  margin: 0;
+  padding: 18px 18px 14px 28px;
   background: #fff;
 }
 .theme-swiss-grid .pv-swiss-contact-icon {
@@ -83,14 +83,20 @@
   color: var(--swiss-ink);
 }
 .theme-swiss-grid .pv-swiss-contact {
-  margin-bottom: 1rem;
+  padding: 0 18px 16px 28px;
+  margin: 0;
   color: var(--swiss-mute);
+  background: #fff;
 }
 .theme-swiss-grid .pv-swiss-contact-line {
   display: flex;
   gap: 8px;
   align-items: flex-start;
   margin-bottom: .35rem;
+}
+.theme-swiss-grid .pv-swiss-rail-rest {
+  padding: 18px 18px 24px 28px;
+  background: var(--swiss-rail-bg);
 }
 .theme-swiss-grid .pv-swiss-contact-line .pv-swiss-contact-icon { margin-top: 0; }
 .theme-swiss-grid .pv-swiss-contact a { color: inherit; text-decoration: none; word-break: break-word; }
@@ -143,8 +149,8 @@
 /* ===== Main masthead ===== */
 .theme-swiss-grid .pv-swiss-header {
   margin: 0 0 .9rem;
-  padding: 0 0 .75rem;
-  border-bottom: 1px solid var(--swiss-rule);
+  padding: 0;
+  border-bottom: 0;
 }
 .theme-swiss-grid .pv-swiss-header .pv-name {
   margin: 0;
@@ -268,7 +274,8 @@
   .theme-swiss-grid .pv-swiss-rail { padding: 0 0 1rem; }
   .theme-swiss-grid .pv-swiss-portrait { margin-top: 0; height: auto; aspect-ratio: 1/1; }
   .theme-swiss-grid .pv-swiss-main { padding: 0 18px 18px; }
-  .theme-swiss-grid .pv-swiss-contact-card { margin: 0 0 16px; padding: 12px 0; }
+  .theme-swiss-grid .pv-swiss-contact-card { margin: 0; padding: 12px 0; }
+  .theme-swiss-grid .pv-swiss-contact { padding: 0 0 12px 0; }
 }
 
 @media print {
@@ -303,16 +310,17 @@
     padding: 0 !important;
     background: var(--swiss-rail-bg) !important;
   }
-  .theme-swiss-grid .pv-swiss-rail-content { padding: 0 10pt 12pt 18pt !important; }
   .theme-swiss-grid .pv-swiss-main {
     display: table-cell !important;
     vertical-align: top !important;
     padding: 18pt 0 0 24pt !important;
   }
-  .theme-swiss-grid .pv-swiss-portrait { width: 100%; height: var(--swiss-rail-w); margin: 0 0 14pt; }
+  .theme-swiss-grid .pv-swiss-portrait { width: 100%; height: var(--swiss-rail-w); margin: 0; }
   .theme-swiss-grid .pv-swiss-portrait-empty { height: 0; margin: 0; }
-  .theme-swiss-grid .pv-swiss-contact-card { margin: 0 -10pt 10pt -18pt; padding: 8pt 10pt 8pt 18pt; }
-  .theme-swiss-grid .pv-swiss-header { margin-bottom: 8pt; padding-bottom: 5pt; }
+  .theme-swiss-grid .pv-swiss-contact-card { margin: 0; padding: 12pt 10pt 10pt 18pt; background: #fff !important; }
+  .theme-swiss-grid .pv-swiss-contact { padding: 0 10pt 10pt 18pt !important; background: #fff !important; margin: 0 !important; }
+  .theme-swiss-grid .pv-swiss-rail-rest { padding: 12pt 10pt 12pt 18pt !important; background: var(--swiss-rail-bg) !important; }
+  .theme-swiss-grid .pv-swiss-header { margin-bottom: 8pt; padding-bottom: 0; border-bottom: 0; }
   .theme-swiss-grid .pv-swiss-main .pv-section { margin-bottom: 6pt; }
   .theme-swiss-grid .pv-swiss-main .pv-section-title { margin-bottom: 3pt; }
   .theme-swiss-grid .pv-swiss-main .pv-section-row > td { padding-bottom: 3pt; }
