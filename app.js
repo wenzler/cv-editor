@@ -2320,7 +2320,20 @@
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
-  .resume-preview.theme-swiss-grid .pv-swiss-rail-rest { padding-bottom: ${bottom}mm !important; }
+  .resume-preview.theme-swiss-grid .pv-swiss-rail {
+    padding-top: ${marginMm}mm !important;
+    padding-bottom: ${bottom}mm !important;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .resume-preview.theme-swiss-grid .pv-swiss-portrait { margin-top: -${marginMm}mm !important; }
+  /* Let the rail content fragment naturally in Firefox too; padding moves to
+     the direct children so the rail block itself isn't treated as monolithic. */
+  .resume-preview.theme-swiss-grid .pv-swiss-rail-rest { display: contents !important; }
+  .resume-preview.theme-swiss-grid .pv-swiss-rail-rest > * {
+    padding-left: 18pt !important;
+    padding-right: 10pt !important;
+  }
 }`;
     // Also update the CSSPageRule size directly so Firefox print preview sees
     // the selected paper size even when the injected style is dynamic.
