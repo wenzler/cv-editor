@@ -456,7 +456,7 @@
 
   function defaultDb() {
     const v = defaultVariant();
-    return { format: 'cv-editor-db', version: 1, activeId: v.id, variants: [v], settings: { paperSize: 'a4', showPageBreaks: true, printMarginMm: 14, pageBreakLines: 0 } };
+    return { format: 'cv-editor-db', version: 1, activeId: v.id, variants: [v], settings: { paperSize: 'a4', showPageBreaks: true, printMarginMm: 14, pageBreakLines: 0, lineBreakMode: 'cut' } };
   }
 
   function normalizeResume(resume) {
@@ -548,7 +548,8 @@
       meta.print = {
         paper: db.settings.paperSize === 'letter' ? 'letter' : 'a4',
         marginMm: Number.isFinite(Number(db.settings.printMarginMm)) ? Math.max(0, Number(db.settings.printMarginMm)) : 14,
-        pageBreakLines: Number.isFinite(Number(db.settings.pageBreakLines)) ? Number(db.settings.pageBreakLines) : 0
+        pageBreakLines: Number.isFinite(Number(db.settings.pageBreakLines)) ? Number(db.settings.pageBreakLines) : 0,
+        lineBreakMode: db.settings.lineBreakMode === 'word' ? 'word' : 'cut'
       };
     }
   }
@@ -658,6 +659,9 @@
     const margin = Number(input.printMarginMm ?? input.margin);
     const linesRaw = input.pageBreakLines !== undefined ? input.pageBreakLines : input.lines;
     const lines = Number(linesRaw);
+    const resumePrint = isObj(resume?.meta?.print) ? resume.meta.print : {};
+    const lbRaw = input.lineBreakMode !== undefined ? input.lineBreakMode
+      : (input.lineBreak !== undefined ? input.lineBreak : resumePrint.lineBreakMode);
 
     return {
       format: 'cv-editor-db',
@@ -668,7 +672,8 @@
         paperSize: paper,
         showPageBreaks: false,
         printMarginMm: Number.isFinite(margin) ? Math.max(0, margin) : 14,
-        pageBreakLines: Number.isFinite(lines) ? lines : 0
+        pageBreakLines: Number.isFinite(lines) ? lines : 0,
+        lineBreakMode: lbRaw === 'word' ? 'word' : 'cut'
       }
     };
   }
@@ -692,14 +697,15 @@
             showPageBreaks: settings.showPageBreaks !== false,
             printMarginMm: Number.isFinite(Number(settings.printMarginMm)) ? Math.max(0, Number(settings.printMarginMm)) : 14,
             pageBreakLines: Number.isFinite(Number(settings.pageBreakLines)) ? Number(settings.pageBreakLines)
-              : (Number.isFinite(Number(settings.pageBreakOffsetMm)) ? Math.round(Number(settings.pageBreakOffsetMm) / 5) : 0)
+              : (Number.isFinite(Number(settings.pageBreakOffsetMm)) ? Math.round(Number(settings.pageBreakOffsetMm) / 5) : 0),
+            lineBreakMode: settings.lineBreakMode === 'word' ? 'word' : 'cut'
           }
         };
       }
       // Maybe a raw resume.json was stored? Or unknown shape: treat as single resume.
       if (parsed && (parsed.basics || parsed.work || parsed.education || parsed.$schema)) {
         const v = normalizeVariant({ resume: parsed, target: parsed.basics?.label || 'Imported CV' });
-        return { format: 'cv-editor-db', version: 1, activeId: v.id, variants: [v], settings: { paperSize: 'a4', showPageBreaks: true } };
+        return { format: 'cv-editor-db', version: 1, activeId: v.id, variants: [v], settings: { paperSize: 'a4', showPageBreaks: true, printMarginMm: 14, pageBreakLines: 0, lineBreakMode: 'cut' } };
       }
     } catch (e) {
       console.warn('Could not load saved data, starting fresh.', e);
@@ -821,7 +827,8 @@
           paperSize: incoming.paperSize === 'letter' ? 'letter' : 'a4',
           showPageBreaks: incoming.showPageBreaks !== false,
           printMarginMm: Number.isFinite(Number(incoming.printMarginMm)) ? Math.max(0, Number(incoming.printMarginMm)) : 14,
-          pageBreakLines: Number.isFinite(Number(incoming.pageBreakLines)) ? Number(incoming.pageBreakLines) : 0
+          pageBreakLines: Number.isFinite(Number(incoming.pageBreakLines)) ? Number(incoming.pageBreakLines) : 0,
+          lineBreakMode: incoming.lineBreakMode === 'word' ? 'word' : 'cut'
         }
       };
       persistNow();
@@ -843,6 +850,7 @@
         if (printMeta.paper === 'letter' || printMeta.paper === 'a4') db.settings.paperSize = printMeta.paper;
         if (Number.isFinite(Number(printMeta.marginMm))) db.settings.printMarginMm = Math.max(0, Number(printMeta.marginMm));
         if (Number.isFinite(Number(printMeta.pageBreakLines))) db.settings.pageBreakLines = Number(printMeta.pageBreakLines);
+        if (printMeta.lineBreakMode === 'word' || printMeta.lineBreakMode === 'cut') db.settings.lineBreakMode = printMeta.lineBreakMode;
       }
       // show sections with content unless the imported resume carries explicit visibility
       if (!isObj(parsed.custom?.cvEditor?.visibleSections)) {
@@ -923,6 +931,8 @@
     if (pm) pm.value = db.settings?.printMarginMm ?? 14;
     const pbl = $('pageBreakLines');
     if (pbl) pbl.value = db.settings?.pageBreakLines ?? 0;
+    const lbm = $('lineBreakMode');
+    if (lbm) lbm.value = db.settings?.lineBreakMode === 'word' ? 'word' : 'cut';
   }
 
   function renderAddSectionSelect() {
@@ -1760,9 +1770,11 @@
     const v = activeVariant();
     const resume = v.resume || {};
     const preview = $('resumePreview');
-    preview.className = `resume-preview theme-${v.theme || 'classic'} color-${v.color || 'blue'} photo-${v.photoShape || 'round'}`;
+    const lineBreakMode = db.settings?.lineBreakMode === 'word' ? 'word' : 'cut';
+    preview.className = `resume-preview theme-${v.theme || 'classic'} color-${v.color || 'blue'} photo-${v.photoShape || 'round'} line-break-${lineBreakMode}`;
     preview.dataset.theme = v.theme || 'classic';
     preview.dataset.paper = db.settings?.paperSize || 'a4';
+    preview.dataset.lineBreak = lineBreakMode;
 
     const meta = $('previewMeta');
     const lang = v.language || resume.meta?.language || '';
@@ -2280,8 +2292,14 @@
     // Top/bottom margins are real @page margins so they repeat on every printed
     // page (including after manual and automatic page breaks). Left/right are
     // internal padding per theme, preserving flush rails and full-bleed headers.
-    style.textContent = `@media print {
-  @page { size: ${size === 'letter' ? 'letter' : 'A4'}; margin: ${marginMm}mm 0 ${bottom}mm 0; }
+    style.textContent = `@page { size: ${size === 'letter' ? 'letter' : 'A4'}; }
+@page {
+  margin-top: ${marginMm}mm;
+  margin-right: 0;
+  margin-bottom: ${bottom}mm;
+  margin-left: 0;
+}
+@media print {
   .resume-preview { --print-pad-x: ${marginMm}mm; }
   .resume-preview:not(.theme-swiss-grid) { padding: 0 var(--print-pad-x) !important; }
   .resume-preview.theme-kendall { padding-top: 0 !important; padding-bottom: 0 !important; }
@@ -2583,6 +2601,13 @@
       persistNow();
       applyPrintSettings();
       renderPageGuides();
+    });
+    const lineBreakSel = $('lineBreakMode');
+    if (lineBreakSel) lineBreakSel.addEventListener('change', (e) => {
+      db.settings = db.settings || {};
+      db.settings.lineBreakMode = e.target.value === 'word' ? 'word' : 'cut';
+      persistNow();
+      renderPreview();
     });
 
     $('addSectionSelect').addEventListener('change', syncCustomSectionFields);

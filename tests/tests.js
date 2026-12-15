@@ -562,7 +562,7 @@ test('metadata/JSON restore: import resume JSON restores theme/color/shape/place
       color: 'slate',
       photoShape: 'square',
       sectionPlacements: { skills: 'main', languages: 'sidebar' },
-      print: { paper: 'letter', marginMm: 10, pageBreakLines: 1 }
+      print: { paper: 'letter', marginMm: 10, pageBreakLines: 1, lineBreakMode: 'word' }
     },
     custom: {
       cvEditor: {
@@ -609,6 +609,8 @@ test('metadata/JSON restore: import resume JSON restores theme/color/shape/place
   assertEqual(db.settings.paperSize, 'letter', 'paper size restored');
   assertEqual(db.settings.printMarginMm, 10, 'margin restored');
   assertEqual(db.settings.pageBreakLines, 1, 'pageBreakLines restored');
+  assertEqual(db.settings.lineBreakMode, 'word', 'lineBreakMode restored');
+  assert(qs(doc, '#resumePreview').classList.contains('line-break-word'), 'imported line-break mode applied to preview');
 
   // UI reflects imported state
   assertEqual(qs(doc, '#variantTheme').value, 'swiss-grid', 'theme select updated');
@@ -617,6 +619,7 @@ test('metadata/JSON restore: import resume JSON restores theme/color/shape/place
   assertEqual(qs(doc, '#paperSize').value, 'letter', 'paper select updated');
   assertEqual(Number(qs(doc, '#printMarginTB').value), 10, 'margin input updated');
   assertEqual(Number(qs(doc, '#pageBreakLines').value), 1, 'page break lines input updated');
+  assertEqual(qs(doc, '#lineBreakMode').value, 'word', 'line break select updated');
 
   // custom section and page break restored
   const custom = (v.customSections || []).find(cs => cs.id === 'custom1');
@@ -976,6 +979,42 @@ test('photo-capable themes render stand-in photo blocks when image is missing', 
   for (const theme of ['sidebar', 'sidebar-photo-strip', 'sidebar-photo-full', 'executive-slate']) {
     await checkBlock(theme, '.pv-photo-placeholder', 40);
   }
+});
+
+test('line-break mode and print margin CSS are configurable and persisted', async () => {
+  const { win, doc } = await createAppFrame();
+  let preview = qs(doc, '#resumePreview');
+  assert(preview.classList.contains('line-break-cut'), 'cut mode is the default');
+  let db = getStorage(win);
+  assertEqual(db.settings.lineBreakMode, 'cut', 'cut mode persisted by default');
+  assertEqual(activeVariant(db).resume.meta.print.lineBreakMode, 'cut', 'meta.print carries lineBreakMode');
+
+  const sel = qs(doc, '#lineBreakMode');
+  dispatchChange(sel, 'word');
+  await sleep(80);
+  preview = qs(doc, '#resumePreview');
+  assert(preview.classList.contains('line-break-word'), 'preview switches to whole-word class');
+  db = getStorage(win);
+  assertEqual(db.settings.lineBreakMode, 'word', 'word mode persisted');
+  assertEqual(activeVariant(db).resume.meta.print.lineBreakMode, 'word', 'meta.print updated to word');
+  const summary = qs(doc, '.pv-summary');
+  assertEqual(win.getComputedStyle(summary).overflowWrap, 'normal', 'whole-word mode disables mid-word wrapping');
+  assertEqual(win.getComputedStyle(summary).wordBreak, 'normal', 'whole-word mode disables word-break anywhere');
+
+  dispatchChange(sel, 'cut');
+  await sleep(80);
+  preview = qs(doc, '#resumePreview');
+  assert(preview.classList.contains('line-break-cut'), 'switches back to cut mode');
+  db = getStorage(win);
+  assertEqual(db.settings.lineBreakMode, 'cut', 'cut mode persisted again');
+
+  const styleText = qs(doc, '#print-page-style').textContent;
+  assert(/^\s*@page\s*\{[^}]*size:/.test(styleText), 'top-level @page size rule should be emitted');
+  assert(/(?:^|\})\s*@page\s*\{[^}]*margin-top:\s*14mm[^}]*margin-bottom:\s*14mm/s.test(styleText), `top-level @page margin descriptors should be emitted, got: ${styleText.slice(0, 220)}`);
+
+  const fab = qs(doc, '#btnOpenAddSection');
+  const bottom = parseFloat(win.getComputedStyle(fab).bottom);
+  assert(Math.abs(bottom - 68) < 1, `FAB bottom should be 4.25rem (68px), got ${bottom}px`);
 });
 
 async function runAll() {

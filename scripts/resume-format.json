@@ -302,6 +302,14 @@
                 "type": "number",
                 "minimum": -20,
                 "maximum": 20
+              },
+              "lineBreakMode": {
+                "type": "string",
+                "enum": [
+                  "cut",
+                  "word"
+                ],
+                "description": "Line-break/word-wrap mode: 'cut' allows mid-word breaks/hyphenation (current behavior); 'word' wraps only at whole-word boundaries."
               }
             }
           }

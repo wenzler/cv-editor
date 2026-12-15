@@ -593,12 +593,21 @@ a.pv-item-subtitle:hover { text-decoration: underline; }
 /* Make section title repetition-friendly if browsers support it (limited) */
 .pv-section-title { break-inside: avoid; }
 
+/* Whole-word line-break mode: no mid-word breaks or automatic hyphenation.
+   "cut" keeps the current per-theme word breaking/hyphenation rules. */
+.resume-preview.line-break-word,
+.resume-preview.line-break-word * {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  hyphens: manual !important;
+}
+
 
 /* ===== Add section FAB + modal ===== */
 .fab-add-section {
   position: fixed;
   right: 1.25rem;
-  bottom: 1.25rem;
+  bottom: 4.25rem;
   width: 3.25rem;
   height: 3.25rem;
   padding: 0;

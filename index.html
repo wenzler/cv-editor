@@ -128,7 +128,7 @@
               </select>
             </label>
           </div>
-          <div class="grid-2">
+          <div class="grid-3">
             <label class="field">
               <span>Paper size (print/PDF)</span>
               <select id="paperSize">
@@ -141,6 +141,13 @@
               <select id="photoShape">
                 <option value="round">Round</option>
                 <option value="square">Square</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Line breaks</span>
+              <select id="lineBreakMode">
+                <option value="cut">Cut long words (current)</option>
+                <option value="word">Whole words only</option>
               </select>
             </label>
           </div>
@@ -158,7 +165,7 @@
               <span>Show page break guides</span>
             </label>
           </div>
-          <p class="hint">Print margin sets the real <code>@page</code> margin; the line nudge shifts the print bottom margin (and the guides) so content breaks where your printer/PDF actually breaks. Section titles repeat automatically across automatic page breaks when printing.</p>
+          <p class="hint">Print margin sets the real <code>@page</code> top/bottom margin on every page; the line nudge shifts the print bottom margin (and the guides) so content breaks where your printer/PDF actually breaks. Section titles repeat automatically across automatic page breaks when printing. Line breaks controls whether long words may split mid-word or wrap only at whole-word boundaries.</p>
           <p class="hint">Theme, colour, photo shape, sidebar placements and print/paper settings are saved as metadata in <code>resume.meta</code> (<code>theme</code>, <code>color</code>, <code>photoShape</code>, <code>sectionPlacements</code>, <code>print</code>) so importing a single resume JSON restores them. Core sections stay standard JSON Resume; sidebar layouts use <code>basics.image</code> for the photo.</p>
         </div>
 
