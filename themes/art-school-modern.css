@@ -95,6 +95,13 @@
   box-shadow: 12px 12px 0 var(--accent);
   background: #e4e0d8;
 }
+.resume-preview.theme-art-school-modern .pv-art-photo-placeholder {
+  display: grid;
+  place-items: center;
+  color: #a9a399;
+  filter: none;
+}
+.resume-preview.theme-art-school-modern .pv-art-photo-placeholder svg { width: 56%; height: 56%; }
 .resume-preview.theme-art-school-modern .pv-art-plate figcaption {
   margin-top: .65rem;
   font-size: .6rem;

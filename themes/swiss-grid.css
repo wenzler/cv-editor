@@ -59,7 +59,15 @@
   box-shadow: none;
   background: #e9e9e9;
 }
-.theme-swiss-grid .pv-swiss-portrait-empty { background: transparent; height: 0; margin: 0; }
+.theme-swiss-grid .pv-swiss-portrait-empty {
+  display: grid;
+  place-items: center;
+  height: var(--swiss-rail-w);
+  margin: 0;
+  background: #e9e9e9;
+  color: #b7b7b7;
+}
+.theme-swiss-grid .pv-swiss-portrait-empty svg { width: 46%; height: 46%; }
 
 /* ===== Rail: address/contact white block, then grey rail content ===== */
 .theme-swiss-grid .pv-swiss-rail-panel { background: transparent; }
@@ -273,7 +281,8 @@
 @media screen and (max-width: 700px) {
   .theme-swiss-grid .pv-swiss-grid-layout { grid-template-columns: 1fr; row-gap: 1rem; }
   .theme-swiss-grid .pv-swiss-rail { padding: 0 0 1rem; }
-  .theme-swiss-grid .pv-swiss-portrait { margin-top: 0; height: auto; aspect-ratio: 1/1; }
+  .theme-swiss-grid .pv-swiss-portrait { margin-top: 0; height: auto; aspect-ratio: 1 / 1; }
+  .theme-swiss-grid .pv-swiss-portrait-empty { height: auto; aspect-ratio: 1 / 1; }
   .theme-swiss-grid .pv-swiss-main { padding: 0 18px 18px; }
   .theme-swiss-grid .pv-swiss-contact-card { margin: 0; padding: 12px 0; }
   .theme-swiss-grid .pv-swiss-contact { padding: 0 0 12px 0; }
@@ -333,7 +342,7 @@
     padding: 18pt 0 0 24pt !important;
   }
   .theme-swiss-grid .pv-swiss-portrait { width: 100%; height: var(--swiss-rail-w); margin: 0; }
-  .theme-swiss-grid .pv-swiss-portrait-empty { height: 0; margin: 0; }
+  .theme-swiss-grid .pv-swiss-portrait-empty { display: grid; height: var(--swiss-rail-w); margin: 0; background: #e9e9e9; }
   .theme-swiss-grid .pv-swiss-contact-card { margin: 0; padding: 12pt 10pt 10pt 18pt; background: #fff !important; }
   .theme-swiss-grid .pv-swiss-contact { padding: 0 10pt 10pt 18pt !important; background: #fff !important; margin: 0 !important; }
   .theme-swiss-grid .pv-swiss-rail-rest { padding: 12pt 10pt 12pt 18pt !important; background: var(--swiss-rail-bg) !important; }

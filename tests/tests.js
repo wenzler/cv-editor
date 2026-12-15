@@ -951,6 +951,33 @@ test('section drag-and-drop uses header handle, collapses bodies and reorders', 
   assert(!doc.querySelector('.section-card.dragging'), 'drag source cleanup after drop');
 });
 
+test('photo-capable themes render stand-in photo blocks when image is missing', async () => {
+  const { win, doc } = await createAppFrame();
+  const v = activeVariant(getStorage(win));
+  assert(!v.resume.basics.image, 'sample starts without a photo URL');
+  const themeSel = qs(doc, '#variantTheme');
+
+  const checkBlock = async (theme, selector, minSize) => {
+    dispatchChange(themeSel, theme);
+    await sleep(160);
+    const el = qs(doc, selector);
+    const r = el.getBoundingClientRect();
+    assert(r.width >= minSize && r.height >= minSize,
+      `${theme} photo placeholder should reserve space (${selector}: ${r.width}x${r.height})`);
+    return r;
+  };
+
+  const swiss = await checkBlock('swiss-grid', '.pv-swiss-portrait-empty', 100);
+  assert(Math.abs(swiss.width - swiss.height) < 3, `swiss photo placeholder stays square (${swiss.width}x${swiss.height})`);
+
+  const art = await checkBlock('art-school-modern', '.pv-art-photo-placeholder', 60);
+  assert(Math.abs(art.width - art.height) < 3, `art-school photo placeholder stays square (${art.width}x${art.height})`);
+
+  for (const theme of ['sidebar', 'sidebar-photo-strip', 'sidebar-photo-full', 'executive-slate']) {
+    await checkBlock(theme, '.pv-photo-placeholder', 40);
+  }
+});
+
 async function runAll() {
   const results = { tests: [], passed: 0, failed: 0, consoleErrors: [], startedAt: new Date().toISOString() };
   const only = new URLSearchParams(location.search).get('only');

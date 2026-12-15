@@ -1838,8 +1838,11 @@
       ? renderBlockSectionTable({ key: 'basics', title: 'Summary', inner: `<div class="pv-summary">${nl2br(basics.summary)}</div>` })
       : '';
 
-    const artPlate = v.theme === 'art-school-modern' && nonEmpty(basics.image)
-      ? `<figure class="pv-art-plate"><img class="pv-art-photo" src="${escapeHtml(basics.image)}" alt="Portrait of ${escapeHtml(basics.name || 'candidate')}"><figcaption>Portrait</figcaption></figure>`
+    const portraitPlaceholderSvg = `<svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><circle cx="32" cy="22" r="11"/><path d="M11 58c1.8-13.5 10.2-21 21-21s19.2 7.5 21 21H11Z"/></svg>`;
+    const artPlate = v.theme === 'art-school-modern'
+      ? (nonEmpty(basics.image)
+        ? `<figure class="pv-art-plate"><img class="pv-art-photo" src="${escapeHtml(basics.image)}" alt="Portrait of ${escapeHtml(basics.name || 'candidate')}"><figcaption>Portrait</figcaption></figure>`
+        : `<figure class="pv-art-plate pv-art-plate-empty"><div class="pv-art-photo pv-art-photo-placeholder" role="img" aria-label="Portrait placeholder">${portraitPlaceholderSvg}</div><figcaption>Portrait</figcaption></figure>`)
       : '';
 
     const headerHtml = `
@@ -1908,7 +1911,7 @@
 
       const portrait = nonEmpty(basics.image)
         ? `<img class="pv-swiss-portrait" src="${escapeHtml(basics.image)}" alt="Portrait of ${escapeHtml(basics.name || 'candidate')}">`
-        : `<div class="pv-swiss-portrait pv-swiss-portrait-empty" aria-hidden="true"></div>`;
+        : `<div class="pv-swiss-portrait pv-swiss-portrait-empty" role="img" aria-label="Portrait placeholder">${portraitPlaceholderSvg}</div>`;
 
       return `
         <div class="pv-swiss-print-rail" aria-hidden="true"></div>
