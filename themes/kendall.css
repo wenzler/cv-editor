@@ -9,7 +9,7 @@
   background: var(--accent);
   color: #fff;
   padding: 1.2rem 1.4rem;
-  margin: -2rem -2.2rem 1.2rem;
+  margin: 0 0 1.2rem;
   border-bottom: 0;
 }
 .resume-preview.theme-kendall .pv-name,
@@ -32,4 +32,12 @@
 @media screen and (max-width: 900px) {
   .pv-kendall-layout { grid-template-columns: 1fr; }
   .pv-kendall-rail { border-left: 0; padding-left: 0; border-top: 1px solid #d8dee5; padding-top: 1rem; }
+}
+
+
+@media print {
+  .resume-preview.theme-kendall { padding: 0 !important; }
+  .resume-preview.theme-kendall .pv-header { margin: 0 calc(-1 * var(--print-pad-x, 10mm)) 8mm; padding: 10mm var(--print-pad-x, 10mm) 8mm; }
+  .resume-preview.theme-kendall .pv-kendall-layout,
+  .resume-preview.theme-kendall .pv-main { padding: 0; }
 }

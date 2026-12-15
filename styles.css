@@ -484,7 +484,6 @@ a.pv-item-subtitle:hover { text-decoration: underline; }
   .preview-page-wrap { max-width: none !important; }
   .resume-preview {
     border: 0 !important;
-    padding: 0 !important;
     min-height: 0 !important;
     box-shadow: none !important;
     overflow: visible !important;

@@ -486,6 +486,9 @@
     resume.meta = isObj(resume.meta) ? resume.meta : {};
     if (!resume.meta.language) resume.meta.language = (typeof src.language === 'string' ? src.language : 'en');
     if (!resume.meta.lastModified) resume.meta.lastModified = new Date().toISOString().slice(0,19);
+    const layout = isObj(src.layout) ? clone(src.layout) : {};
+    if (!isObj(layout.swissGrid)) layout.swissGrid = {};
+    if (!Array.isArray(layout.swissGrid.railKeys)) layout.swissGrid.railKeys = ['languages','skills','interests'];
     return {
       id: typeof src.id === 'string' ? src.id : uid(),
       target: typeof src.target === 'string' ? src.target : (fallbackName || 'Imported CV'),
@@ -493,6 +496,7 @@
       theme: THEME_IDS.includes(src.theme) ? src.theme : 'classic',
       color: ['blue','slate','mono','green','burgundy'].includes(src.color) ? src.color : 'blue',
       photoShape: src.photoShape === 'square' ? 'square' : 'round',
+      layout,
       sectionOrder: order,
       visibleSections,
       customSections,
@@ -1096,7 +1100,17 @@
     const hideBtn = iconBtn('Remove', 'Hide this section from editor/preview', () => toggleSectionVisible(def.key, false), 'btn btn-small btn-ghost');
     hideBtn.textContent = 'Remove';
 
-    actions.append(upBtn, downBtn, hideBtn);
+    actions.append(upBtn, downBtn);
+    const cs = def.key.startsWith('cs:') ? getCustomSectionByKey(v, def.key) : null;
+    const railEligible = ['languages','skills','interests'].includes(def.key) || (cs && ['languages','skills','interests'].includes(cs.contentType));
+    if (v.theme === 'swiss-grid' && railEligible) {
+      const railKeys = (isObj(v.layout?.swissGrid) && Array.isArray(v.layout.swissGrid.railKeys)) ? v.layout.swissGrid.railKeys : ['languages','skills','interests'];
+      const inRail = railKeys.includes(def.key);
+      const railBtn = iconBtn(inRail ? 'Main' : 'Sidebar', 'Place this section in the Swiss Grid sidebar or main column', () => toggleSwissRailSection(def.key), 'btn btn-small btn-ghost');
+      railBtn.textContent = inRail ? 'Main' : 'Sidebar';
+      actions.append(railBtn);
+    }
+    actions.append(hideBtn);
 
     header.append(handle, titleWrap, actions);
 
@@ -1144,6 +1158,19 @@
 
   function moveSection(key, dir) {
     const v = activeVariant();
+    // Swiss Grid rail placement/order is metadata-driven (layout.swissGrid.railKeys).
+    if (v.theme === 'swiss-grid' && isObj(v.layout?.swissGrid) && Array.isArray(v.layout.swissGrid.railKeys)) {
+      const railKeys = v.layout.swissGrid.railKeys;
+      const ri = railKeys.indexOf(key);
+      if (ri >= 0) {
+        const rj = ri + dir;
+        if (rj < 0 || rj >= railKeys.length) return;
+        [railKeys[ri], railKeys[rj]] = [railKeys[rj], railKeys[ri]];
+        persistNow();
+        renderAll();
+        return;
+      }
+    }
     const visibleKeys = v.sectionOrder.filter(k => v.visibleSections[k]);
     const idx = visibleKeys.indexOf(key);
     const targetIdx = idx + dir;
@@ -1153,6 +1180,19 @@
 
   function reorderSection(fromKey, toKey) {
     const v = activeVariant();
+    // Keep Swiss rail reorder independent from main column order.
+    if (v.theme === 'swiss-grid' && isObj(v.layout?.swissGrid) && Array.isArray(v.layout.swissGrid.railKeys)) {
+      const railKeys = v.layout.swissGrid.railKeys;
+      const fromRail = railKeys.indexOf(fromKey);
+      const toRail = railKeys.indexOf(toKey);
+      if (fromRail >= 0 && toRail >= 0) {
+        railKeys.splice(fromRail, 1);
+        railKeys.splice(toRail, 0, fromKey);
+        persistNow();
+        renderAll();
+        return;
+      }
+    }
     const order = [...v.sectionOrder];
     const from = order.indexOf(fromKey);
     const to = order.indexOf(toKey);
@@ -1178,6 +1218,19 @@
       if (cs) cs.visible = visible;
     }
     syncCustomStore(v);
+    persistNow();
+    renderAll();
+  }
+
+  function toggleSwissRailSection(key) {
+    const v = activeVariant();
+    if (!v) return;
+    v.layout = isObj(v.layout) ? v.layout : {};
+    if (!isObj(v.layout.swissGrid)) v.layout.swissGrid = {};
+    const keys = Array.isArray(v.layout.swissGrid.railKeys) ? v.layout.swissGrid.railKeys.slice() : ['languages','skills','interests'];
+    const idx = keys.indexOf(key);
+    if (idx >= 0) keys.splice(idx, 1); else keys.push(key);
+    v.layout.swissGrid.railKeys = keys;
     persistNow();
     renderAll();
   }
@@ -1593,8 +1646,14 @@
         const cs = getCustomSectionByKey(v, key);
         return !!cs && sideTypes.includes(cs.contentType);
       };
-      const sideKeys = visibleSectionKeys.filter(isSideKey);
-      const mainKeys = visibleSectionKeys.filter(key => !isSideKey(key));
+      const configuredRail = Array.isArray(v.layout?.swissGrid?.railKeys) ? v.layout.swissGrid.railKeys : null;
+      // railKeys controls both membership and order for the Swiss rail; this keeps
+      // rail placement stable (meta/layout) instead of following main-column order.
+      const sideKeys = configuredRail
+        ? configuredRail.filter(key => isSideKey(key) && (v.visibleSections?.[key] !== false) && (SECTION_BY_KEY[key] || key.startsWith('cs:')))
+        : visibleSectionKeys.filter(isSideKey);
+      const sideSet = new Set(sideKeys);
+      const mainKeys = visibleSectionKeys.filter(key => !sideSet.has(key));
 
       const addressLines = [
         nonEmpty(location.address) ? location.address : '',
@@ -1603,10 +1662,14 @@
         nonEmpty(location.countryCode) ? location.countryCode : ''
       ].filter(nonEmpty);
 
-      const railContacts = [];
-      if (nonEmpty(basics.email)) railContacts.push(`<a href="mailto:${escapeHtml(basics.email)}">${escapeHtml(basics.email)}</a>`);
-      if (nonEmpty(basics.phone)) railContacts.push(`<span>${escapeHtml(basics.phone)}</span>`);
-      if (nonEmpty(basics.url)) railContacts.push(`<a href="${escapeHtml(externalHref(basics.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(basics.url)}</a>`);
+      const iconAddress = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8 3 6.1v7.2h3.3V9.4h3.4v3.9H13V6.1L8 1.8Z" stroke="currentColor" stroke-width="1.1"/></svg>`;
+      const iconMail = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12v8H2V4Z" stroke="currentColor" stroke-width="1.1"/><path d="m2.5 4.5 5.1 4.3a.6.6 0 0 0 .8 0l5.1-4.3" stroke="currentColor" stroke-width="1.1"/></svg>`;
+      const iconPhone = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 2.3h1.7l.9 2.5-1.2.8c.6 1.1 1.4 2 2.5 2.5l.8-1.2 2.5.9V9.5c0 1-.8 1.8-1.8 1.8A7.9 7.9 0 0 1 3.2 4.1c0-1 .8-1.8 1.8-1.8Z" stroke="currentColor" stroke-width="1.1"/></svg>`;
+
+      const railContactLines = [];
+      if (nonEmpty(basics.email)) railContactLines.push(`<div class="pv-swiss-contact-line"><span class="pv-swiss-contact-icon">${iconMail}</span><a href="mailto:${escapeHtml(basics.email)}">${escapeHtml(basics.email)}</a></div>`);
+      if (nonEmpty(basics.phone)) railContactLines.push(`<div class="pv-swiss-contact-line"><span class="pv-swiss-contact-icon">${iconPhone}</span><span>${escapeHtml(basics.phone)}</span></div>`);
+      if (nonEmpty(basics.url)) railContactLines.push(`<div class="pv-swiss-contact-line"><span class="pv-swiss-contact-icon">${iconMail}</span><a href="${escapeHtml(externalHref(basics.url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(basics.url)}</a></div>`);
 
       const knownBasics = new Set(['name', 'label', 'image', 'email', 'phone', 'url', 'summary', 'location', 'profiles']);
       const humanize = (key) => key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
@@ -1638,11 +1701,13 @@
         <div class="pv-swiss-grid-layout">
           <aside class="pv-swiss-rail" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
             ${portrait}
-            ${addressLines.length ? `<div class="pv-swiss-address">${addressLines.map(nl2br).join('<br>')}</div>` : ''}
-            ${railContacts.length ? `<div class="pv-swiss-contact">${railContacts.join('<br>')}</div>` : ''}
-            ${identityRows}
-            ${linksSection}
-            ${renderMainSections(sideKeys)}
+            <div class="pv-swiss-rail-content">
+              ${addressLines.length ? `<div class="pv-swiss-contact-card"><span class="pv-swiss-contact-icon">${iconAddress}</span><div class="pv-swiss-address">${addressLines.map(nl2br).join('<br>')}</div></div>` : ''}
+              ${railContactLines.length ? `<div class="pv-swiss-contact">${railContactLines.join('')}</div>` : ''}
+              ${identityRows}
+              ${linksSection}
+              ${renderMainSections(sideKeys)}
+            </div>
           </aside>
           <div class="pv-swiss-main">
             <header class="pv-swiss-header" data-preview-section="basics" onclick="window.__cvJumpTo('basics')">
@@ -1974,16 +2039,26 @@
   function applyPrintSettings() {
     const { size, marginMm, bottomMarginMm } = getPaperMetrics();
     document.documentElement.dataset.paper = size;
+    const v = activeVariant();
+    const theme = v?.theme || 'classic';
     let style = document.getElementById('print-page-style');
     if (!style) {
       style = document.createElement('style');
       style.id = 'print-page-style';
       document.head.appendChild(style);
     }
-    // The bottom margin includes the nudge, so real print pagination and the
-    // on-screen guides stay in sync (positive nudge => earlier breaks).
     const bottom = Number(bottomMarginMm.toFixed(2));
-    style.textContent = `@media print { @page { size: ${size === 'letter' ? 'letter' : 'A4'}; margin: ${marginMm}mm ${marginMm}mm ${bottom}mm ${marginMm}mm; } }`;
+    // Use @page margin 0 for all themes so full-bleed elements (Swiss Grid rail,
+    // Kendall header) are never clipped by the printer page box. Themes get their
+    // spacing via internal padding driven by these CSS variables.
+    style.textContent = `@media print {
+  @page { size: ${size === 'letter' ? 'letter' : 'A4'}; margin: 0; }
+  .resume-preview { --print-pad-x: ${marginMm}mm; --print-pad-bottom: ${bottom}mm; }
+  .resume-preview:not(.theme-swiss-grid) { padding: var(--print-pad-x) var(--print-pad-x) var(--print-pad-bottom) !important; }
+  .resume-preview.theme-kendall { padding-top: 0 !important; }
+  .resume-preview.theme-swiss-grid .pv-swiss-main { padding-right: ${marginMm}mm !important; padding-bottom: ${bottom}mm !important; }
+  .resume-preview.theme-swiss-grid .pv-swiss-rail-content { padding-bottom: ${bottom}mm !important; }
+}`;
   }
 
   function renderPageGuides() {

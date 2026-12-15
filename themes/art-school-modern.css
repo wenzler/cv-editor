@@ -15,6 +15,7 @@
   background: var(--paper);
   color: var(--ink);
   counter-reset: pvsec;
+  padding: 12mm 14mm 12mm;
 }
 
 /* Asymmetric masthead: oversized name left, framed photo plate right. */
