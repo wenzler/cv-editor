@@ -404,6 +404,7 @@ code { background: #f1f5f9; padding: 0 .25em; border-radius: 4px; font-size: .92
 .pv-item-main { min-width: 0; flex: 1; }
 .pv-item-title-line { line-height: 1.35; }
 .pv-item-title { font-weight: 700; color: #1f2937; }
+.pv-work-type { font-weight: 400; opacity: .72; }
 .pv-item-at { color: #6b7280; }
 .pv-item-subtitle { color: #374151; }
 a.pv-item-subtitle { color: var(--accent); text-decoration: none; }

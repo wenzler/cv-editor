@@ -3,5 +3,6 @@
   "private": true,
   "scripts": {
     "test": "node tests/run-dom-tests.mjs"
-  }
+  },
+  "version": "0.1.0"
 }

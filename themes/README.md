@@ -26,7 +26,10 @@ themes/photo-shapes.css     round/square photo axis, loaded last
 2. For a sidebar layout, set `--sidebar-bg`, `--sidebar-edge`,
    `--sidebar-rule`, `--sidebar-text`, `--sidebar-heading`, `--sidebar-muted`,
    `--sidebar-title` and `--sidebar-link`. The shared `.pv-sidebar-layout`
-   scaffold and the print rail gradient read these variables.
+   scaffold and the print rail gradient read these variables. Accent-sensitive
+   variables should be derived from `--accent` / `--accent-soft` (using
+   `var(...)` or `color-mix(...)`) so the colour-scheme axis applies to every
+   theme.
 
 3. Add `<link rel="stylesheet" href="./themes/my-theme.css">` in `index.html`
    before `themes/colors.css`.
@@ -40,7 +43,11 @@ Sidebar membership is metadata-driven: rail themes render sections tagged
 defaults in `defaultSectionPlacement()`), in the order given by the single
 `sectionOrder`.
 
+Photo-capable themes should reserve the photo slot with a placeholder block
+when `basics.image` is empty so layouts don't collapse.
+
 Keep print behaviour in mind: section titles are `<thead>` elements that
 repeat on page breaks, sidebar/right-rail layouts become tables when printing,
 and the rail background is painted by a gradient using `--sidebar-bg` /
-`--sidebar-edge`.
+`--sidebar-edge`. Print spacing is applied as cloned internal padding by
+`app.js`; avoid adding theme-level `@page` margins that would duplicate it.

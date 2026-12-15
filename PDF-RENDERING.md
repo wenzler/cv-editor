@@ -11,8 +11,9 @@ It does **not** duplicate the rendering logic:
 3. `app.js` detects `__CV_RENDER__` (headless mode): it builds the in-memory
    variant, renders the preview only, skips `localStorage`, and marks the page
    ready with `data-cv-render-ready="1"`.
-4. Headless Chrome/Chromium prints the page to PDF (`@page` size/margins come
-   from the selected paper/margin/lines settings).
+4. Headless Chrome/Chromium prints the page to PDF (`@page` sets the paper size;
+   the configured print margin/lines are applied by the shared renderer as
+   cloned internal page padding so spacing repeats on every printed page).
 
 ## Requirements
 
@@ -54,8 +55,8 @@ node scripts/render-pdf.mjs -i ./resume.json -t art-school-modern --dry-run
 | `--color, -c <name>` | Color axis: `blue slate mono green burgundy` | `blue` |
 | `--photo-shape <shape>` | `round` or `square` | `round` |
 | `--paper, -p <size>` | `a4` or `letter` | `a4` |
-| `--margin <mm>` | Real `@page` margin (0–60) | `14` |
-| `--lines <n>` | Page-break nudge, lines (-20..20). Positive = larger bottom margin = earlier breaks | `0` |
+| `--margin <mm>` | Print margin in mm (0–60), applied as internal page spacing on every page | `14` |
+| `--lines <n>` | Page-break nudge, lines (-20..20). Positive = larger bottom spacing = earlier breaks | `0` |
 | `--target <text>` | Label/role metadata (not printed) | from input |
 | `--language <tag>` | BCP 47 language tag (carried, not printed) | from input |
 | `--chrome <path>` | Chrome/Chromium binary | auto-detect / `CHROME_BIN` |
@@ -146,9 +147,9 @@ fails (useful for CI/automation).
 
 - `basics` is an object; `work/volunteer/education/awards/certificates/publications/skills/languages/interests/references/projects` are arrays.
 - Dates are free-form strings in the UI; ISO-like `YYYY-MM-DD` / `YYYY-MM` / `YYYY` sorts/displays best.
-- `meta` is **metadata only** (version/canonical/language/lastModified) and is never rendered as a CV body section. The editor also stores layout/theme metadata there: `meta.theme`, `meta.color`, `meta.photoShape`, `meta.sectionPlacements` (`section key -> main | sidebar`) and `meta.print` (`paper`, `marginMm`, `pageBreakLines`). These restore presentation when a single `resume.json` is imported.
+- `meta` is **metadata only** (version/canonical/language/lastModified) and is never rendered as a CV body section. The editor also stores layout/theme metadata there: `meta.theme`, `meta.color`, `meta.photoShape`, `meta.sectionPlacements` (`section key -> main | sidebar`) and `meta.print` (`paper`, `marginMm`, `pageBreakLines`, `lineBreakMode`). These restore presentation when a single `resume.json` is imported.
 - `custom.cvEditor` carries editor structure (custom sections, page breaks, `sectionOrder`, `visibleSections`). Unknown fields are preserved.
-- Education entries accept `summary` (plus courses); certificates accept `credentialId`, `expiryDate` and `summary` — these are in the bundled JSON Resume schema.
+- Work entries accept `type` (displayed in parentheses after the position); education entries accept `summary` (plus courses); certificates accept `credentialId`, `expiryDate` and `summary` — these are in the bundled JSON Resume schema.
 - Rail-theme placement (`main`/`sidebar`) is metadata via `meta.sectionPlacements`; section order is the single `sectionOrder` filtered by placement.
 - Custom section `contentType` is one of: `text`, `timeEntries`, `skills`, `certificates`, `education`, `projects`, `languages`, `references`, `interests`, `awards`, `publications`, `volunteer`, `pageBreak`.
 - A `pageBreak` custom section forces the following content onto a new printed page, regardless of how full the previous page is (implemented by applying `break-before: page` to the next content block).
@@ -169,8 +170,8 @@ fails (useful for CI/automation).
 - **theme**: one of the layout ids from `themes/*.css` (see `--describe`).
 - **color**: `blue | slate | mono | green | burgundy`.
 - **photoShape**: `round | square` (some themes force square for the photo plate).
-- **paper**: `a4 | letter` (sets real `@page` size).
-- **margin**: print margin in mm.
+- **paper**: `a4 | letter` (sets the `@page` size).
+- **margin**: print margin in mm, applied as internal page spacing repeated on every page.
 - **lines**: page-break nudge in ~4.76mm "lines"; positive means earlier page breaks.
 
 ## How this stays in sync with the app

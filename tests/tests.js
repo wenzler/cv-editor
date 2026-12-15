@@ -1059,6 +1059,30 @@ test('color scheme applies visible accents across every layout theme', async () 
   }
 });
 
+test('work type field renders in parentheses after the job title', async () => {
+  const { win, doc } = await createAppFrame();
+  const workCard = qs(doc, '.section-card[data-section="work"]');
+  const typeInput = workCard.querySelector('input[placeholder="e.g. full-time, contract, freelance, internship"]');
+  assert(typeInput, 'work type input exists');
+
+  dispatchInput(typeInput, 'Contract');
+  await waitFor(() => {
+    const db = getStorage(win);
+    return activeVariant(db).resume.work[0].type === 'Contract';
+  }, { label: 'work type persisted' });
+
+  let typeEl = qs(doc, '[data-preview-section="work"] .pv-item .pv-work-type');
+  assertEqual(typeEl.textContent.trim(), '(Contract)', 'work type rendered in brackets');
+  let titleText = qs(doc, '[data-preview-section="work"] .pv-item .pv-item-title').textContent.replace(/\s+/g, ' ').trim();
+  assertIncludes(titleText, 'Senior Product Designer (Contract)', 'job title includes type suffix');
+
+  dispatchChange(qs(doc, '#variantTheme'), 'swiss-grid');
+  await sleep(120);
+  typeEl = qs(doc, '.pv-swiss-main .pv-work-type');
+  assertEqual(typeEl.textContent.trim(), '(Contract)', 'work type renders in Swiss Grid too');
+  assertIncludes(qs(doc, '.pv-swiss-main .pv-swiss-entry-title').textContent, 'Senior Product Designer (Contract)', 'Swiss title includes type suffix');
+});
+
 async function runAll() {
   const results = { tests: [], passed: 0, failed: 0, consoleErrors: [], startedAt: new Date().toISOString() };
   const only = new URLSearchParams(location.search).get('only');

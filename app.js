@@ -157,6 +157,7 @@
         { key: 'location', label: 'Location', type: 'text', placeholder: 'e.g. Berlin, DE' },
         { key: 'description', label: 'Description', type: 'text', placeholder: 'e.g. A fintech startup' },
         { key: 'position', label: 'Position', type: 'text' },
+        { key: 'type', label: 'Work type', type: 'text', placeholder: 'e.g. full-time, contract, freelance, internship' },
         { key: 'url', label: 'Company URL', type: 'text', placeholder: 'https://...' },
         { key: 'startDate', label: 'Start date', type: 'text', placeholder: 'YYYY-MM' },
         { key: 'endDate', label: 'End date', type: 'text', placeholder: 'YYYY-MM or leave empty' },
@@ -2108,6 +2109,7 @@
     switch (key) {
       case 'work': return renderWorkLikeItem({
         title: it.position,
+        type: it.type,
         subtitle: it.name,
         url: it.url,
         date: formatDateRange(it.startDate, it.endDate),
@@ -2185,12 +2187,13 @@
     }
   }
 
-  function renderWorkLikeItem({ title, subtitle, url, date, location, description, summary, highlights, keywords, roles }) {
+  function renderWorkLikeItem({ title, type, subtitle, url, date, location, description, summary, highlights, keywords, roles }) {
     const hasHighlights = Array.isArray(highlights) && highlights.filter(nonEmpty).length;
     const hasKeywords = Array.isArray(keywords) && keywords.filter(nonEmpty).length;
     const hasRoles = Array.isArray(roles) && roles.filter(nonEmpty).length;
     const link = nonEmpty(url) ? externalHref(url) : '';
-    const titleHtml = nonEmpty(title) ? escapeHtml(title) : '';
+    const workTypeHtml = nonEmpty(type) ? ` <span class="pv-work-type">(${escapeHtml(type)})</span>` : '';
+    const titleHtml = nonEmpty(title) ? `${escapeHtml(title)}${workTypeHtml}` : (nonEmpty(type) ? escapeHtml(type) : '');
     const subHtml = nonEmpty(subtitle) ? escapeHtml(subtitle) : '';
 
     if (renderLayoutTheme === 'swiss-grid') {

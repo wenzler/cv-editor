@@ -108,7 +108,10 @@
         "itemShape": "timeEntry",
         "fields": [
           "name",
+          "location",
+          "description",
           "position",
+          "type",
           "url",
           "startDate",
           "endDate",
@@ -441,7 +444,7 @@
         "minimum": 0,
         "maximum": 60,
         "default": 14,
-        "description": "Real print @page margin in mm.",
+        "description": "Print margin in mm, applied as internal page spacing repeated on every printed page (works even with browser print margins set to zero).",
         "aliases": [
           "printMarginMm"
         ]
@@ -451,7 +454,7 @@
         "minimum": -20,
         "maximum": 20,
         "default": 0,
-        "description": "Page-break nudge in lines. Positive = larger bottom margin = earlier breaks.",
+        "description": "Page-break nudge in lines. Positive = larger bottom spacing = earlier breaks.",
         "aliases": [
           "pageBreakLines"
         ]
